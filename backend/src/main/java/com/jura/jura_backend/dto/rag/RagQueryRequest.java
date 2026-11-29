@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,11 +18,17 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class RagQueryRequest {
 
+    @JsonProperty("query_id")
+    private UUID queryId;
+
     @JsonProperty("query")
     private String query;
 
     @JsonProperty("corpus_release_id")
     private UUID corpusReleaseId;
+
+    @JsonProperty("eligible_provision_version_ids")
+    private List<UUID> eligibleProvisionVersionIds;
 
     @JsonProperty("top_k")
     @Builder.Default

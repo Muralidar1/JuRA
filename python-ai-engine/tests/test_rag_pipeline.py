@@ -633,16 +633,38 @@ def test_fastapi_rag_query_endpoint_and_sample_queries() -> None:
     with TestClient(app) as client:
         resp = client.post(
             "/rag/query",
+            headers={"X-Correlation-ID": "corr-test-123"},
             json={
+                "query_id": "q-test-123",
                 "query": SAMPLE_QUERIES[0].query,
                 "corpus_release_id": SAMPLE_QUERIES[0].corpus_release_id,
+                "eligible_provision_version_ids": ["ver-1"],
             },
         )
         assert resp.status_code == 200
+        assert resp.headers.get("X-Correlation-ID") == "corr-test-123"
         data = resp.json()
+        assert data["query_id"] == "q-test-123"
         assert data["status"] == "ANSWERED"
         assert data["claims"][0]["evidence_ids"] == ["chunk-1"]
         assert data["retrieval_metadata"]["context_chunk_ids"] == ["chunk-1"]
+
+        # Empty eligible_provision_version_ids must abstain without querying Qdrant
+        mock_emb = MagicMock(spec=EmbeddingService)
+        mock_qdrant = MagicMock()
+        strict_retriever = SemanticRetriever(
+            app.state.settings,
+            mock_emb,
+            mock_qdrant,
+            text_resolver=InMemoryChunkTextResolver({}),
+        )
+        ev, unhyd, raw_cnt = strict_retriever.retrieve(
+            "Explain Section 1",
+            corpus_release_id="rel-1",
+            eligible_provision_version_ids=[],
+        )
+        assert ev == [] and unhyd == [] and raw_cnt == 0
+        mock_qdrant.search.assert_not_called()
 
         # Blank query, missing corpus_release_id, and oversized query rejected (422)
         assert client.post("/rag/query", json={"query": "   ", "corpus_release_id": "rel-1"}).status_code == 422
@@ -654,3 +676,251 @@ def test_fastapi_rag_query_endpoint_and_sample_queries() -> None:
             ).status_code
             == 422
         )
+
+
+def _mp_worker_idemp(db_path_str: str, query_id: str, counter_file_str: str) -> None:
+    """Top-level multiprocessing worker for cross-process idempotency verification."""
+    import time as _t
+    from pathlib import Path as _P
+    from app.models.rag_contracts import BasicRagResponse
+    from app.rag.idempotency import QueryIdempotencyStore, compute_request_fingerprint
+
+    store = QueryIdempotencyStore(db_path=_P(db_path_str), ttl_seconds=60, max_entries=100, lease_seconds=10.0)
+    req = BasicRagRequest(query_id=query_id, query="Cross-process query?", corpus_release_id="rel-1")
+    fp = compute_request_fingerprint(req)
+    cached, owner_token = store.acquire_or_wait(query_id, fp, wait_timeout_seconds=10.0)
+    if cached is not None or owner_token is None:
+        return
+    # Record that this process executed the "LLM"
+    with open(counter_file_str, "a", encoding="utf-8") as fh:
+        fh.write("1\n")
+    _t.sleep(0.15)
+    resp = BasicRagResponse(
+        query_id=query_id,
+        query="Cross-process query?",
+        status="ANSWERED",
+        answer_summary="Cross-process answer.",
+        retrieval_metadata={"top_k": 5, "min_score": 0.25, "corpus_release_id": "rel-1"},
+    )
+    store.complete(query_id, fp, owner_token, resp)
+
+
+def test_python_query_idempotency_multiprocess_restart_expiry_and_storage_failure(tmp_path) -> None:
+    import concurrent.futures
+    import multiprocessing as mp
+    import sqlite3
+    import time as _time
+    from app.models.rag_contracts import BasicRagResponse
+    from app.rag.idempotency import (
+        IdempotencyConflictError,
+        QueryIdempotencyStore,
+        compute_request_fingerprint,
+    )
+    from app.utils.exceptions import DependencyUnavailableError
+
+    db_path = tmp_path / "idemp_mp.sqlite3"
+    settings = Settings(ENVIRONMENT="test", RAG_CONTEXT_TOKEN_BUDGET=3000)
+    mock_retriever = MagicMock(spec=SemanticRetriever)
+    mock_retriever.validate_query.side_effect = lambda q: q.strip()
+    mock_retriever.validate_corpus_release_id.side_effect = lambda r: r.strip()
+    mock_retriever.retrieve.return_value = ([_sample_evidence("chunk-1")], [], 1)
+
+    call_count = {"n": 0}
+
+    class _CountingLlm:
+        provider_name = "mock-llm"
+        model_name = "mock-v1"
+
+        def generate_structured(self, system_prompt: str, user_prompt: str, timeout_seconds: float) -> str:
+            call_count["n"] += 1
+            _time.sleep(0.05)
+            return json.dumps({
+                "status": "ANSWERED",
+                "answer_summary": "Grounded answer.",
+                "claims": [{"statement": "Claim 1", "evidence_ids": ["chunk-1"]}],
+                "missing_information": [],
+                "insufficient_evidence": False,
+            })
+
+    # 1. Thread concurrency + sequential + restart after completed response
+    store1 = QueryIdempotencyStore(db_path=db_path, ttl_seconds=60, max_entries=2)
+    service1 = BasicRagService(settings, mock_retriever, llm_provider=_CountingLlm(), idempotency_store=store1)
+    req = BasicRagRequest(query_id="q-idemp-1", query="What is Section 1?", corpus_release_id="rel-1")
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        r1, r2 = pool.submit(service1.answer_question, req).result(), pool.submit(service1.answer_question, req).result()
+    assert call_count["n"] == 1
+    assert r1.status == "ANSWERED" and r2.status == "ANSWERED"
+
+    # Simulated restart: new QueryIdempotencyStore instance pointing at same SQLite DB
+    store_restarted = QueryIdempotencyStore(db_path=db_path, ttl_seconds=60, max_entries=2)
+    service_restarted = BasicRagService(settings, mock_retriever, llm_provider=_CountingLlm(), idempotency_store=store_restarted)
+    r3 = service_restarted.answer_question(req)
+    assert call_count["n"] == 1
+    assert r3.answer_summary == r1.answer_summary
+
+    # Mismatched fingerprint -> 409
+    with pytest.raises(IdempotencyConflictError):
+        service_restarted.answer_question(
+            BasicRagRequest(query_id="q-idemp-1", query="Different question?", corpus_release_id="rel-1")
+        )
+
+    # 2. Separate-process concurrency: 2 OS processes race on the same query_id -> only 1 executes
+    mp_db = tmp_path / "mp_race.sqlite3"
+    counter_file = tmp_path / "mp_calls.txt"
+    ctx = mp.get_context("spawn")
+    p1 = ctx.Process(target=_mp_worker_idemp, args=(str(mp_db), "q-mp-1", str(counter_file)))
+    p2 = ctx.Process(target=_mp_worker_idemp, args=(str(mp_db), "q-mp-1", str(counter_file)))
+    p1.start()
+    p2.start()
+    p1.join(timeout=15)
+    p2.join(timeout=15)
+    assert p1.exitcode == 0 and p2.exitcode == 0
+    assert len(counter_file.read_text(encoding="utf-8").splitlines()) == 1
+
+    # 3. Stale IN_PROGRESS recovery after worker crash/restart
+    crash_db = tmp_path / "crash.sqlite3"
+    crash_store = QueryIdempotencyStore(db_path=crash_db, ttl_seconds=60, max_entries=10, lease_seconds=1.0)
+    crash_req = BasicRagRequest(query_id="q-crash-1", query="Crash test?", corpus_release_id="rel-1")
+    fp_crash = compute_request_fingerprint(crash_req)
+    cached, tok = crash_store.acquire_or_wait("q-crash-1", fp_crash, wait_timeout_seconds=1.0)
+    assert cached is None and tok is not None
+    # Simulate expired lease (worker died before complete/abort)
+    with sqlite3.connect(str(crash_db)) as conn:
+        conn.execute("UPDATE rag_idempotency SET expires_at = ? WHERE query_id = ?", (0.0, "q-crash-1"))
+        conn.commit()
+    recovered_store = QueryIdempotencyStore(db_path=crash_db, ttl_seconds=60, max_entries=10, lease_seconds=5.0)
+    cached2, tok2 = recovered_store.acquire_or_wait("q-crash-1", fp_crash, wait_timeout_seconds=2.0)
+    assert cached2 is None and tok2 is not None and tok2 != tok
+
+    # 4. TTL expiration
+    ttl_db = tmp_path / "ttl.sqlite3"
+    ttl_store = QueryIdempotencyStore(db_path=ttl_db, ttl_seconds=1, max_entries=10)
+    ttl_req = BasicRagRequest(query_id="q-ttl-1", query="TTL test?", corpus_release_id="rel-1")
+    ttl_fp = compute_request_fingerprint(ttl_req)
+    _, ttl_tok = ttl_store.acquire_or_wait("q-ttl-1", ttl_fp)
+    ttl_store.complete("q-ttl-1", ttl_fp, ttl_tok, BasicRagResponse(query="TTL test?", status="ANSWERED", answer_summary="ok", retrieval_metadata={"top_k": 5, "min_score": 0.0}))
+    _time.sleep(1.1)
+    _, ttl_tok2 = ttl_store.acquire_or_wait("q-ttl-1", ttl_fp)
+    assert ttl_tok2 is not None
+
+    # 5. Storage failure -> DependencyUnavailableError (503)
+    bad_path = tmp_path / "not_a_dir"
+    bad_path.write_text("corrupt", encoding="utf-8")
+    with pytest.raises(DependencyUnavailableError):
+        QueryIdempotencyStore(db_path=bad_path / "db.sqlite3")
+
+
+def test_extended_terminal_statuses_conflict_and_withheld_blocking() -> None:
+    # 1. NEEDS_FACTS & OUT_OF_SCOPE
+    for st in ("NEEDS_FACTS", "OUT_OF_SCOPE"):
+        res = parse_and_validate_llm_output(
+            json.dumps({"status": st, "status_reason": f"Reason for {st}", "answer_summary": "Summary", "claims": []}),
+            allowed_evidence_ids=["c-1"],
+        )
+        assert res.status == st
+
+    # 2. Genuine incompatible claims with valid evidence -> CONFLICT
+    conflict_ok = parse_and_validate_llm_output(
+        json.dumps({
+            "status": "CONFLICT",
+            "status_reason": "Incompatible statutory mandates.",
+            "answer_summary": "Conflict found.",
+            "claims": [
+                {"statement": "Clause A mandates X", "evidence_ids": ["c-1"]},
+                {"statement": "Clause B prohibits X", "evidence_ids": ["c-2"]},
+            ],
+            "conflicts": [{
+                "claim_a": "Clause A mandates X",
+                "evidence_ids_a": ["c-1"],
+                "claim_b": "Clause B prohibits X",
+                "evidence_ids_b": ["c-2"],
+                "conflict_type": "DIRECT_CONTRADICTION",
+                "same_legal_context": True,
+                "conflict_reason": "Direct contradiction on identical subject.",
+            }],
+        }),
+        allowed_evidence_ids=["c-1", "c-2"],
+    )
+    assert conflict_ok.status == "CONFLICT"
+    assert len(conflict_ok.uncertainty.conflicts) == 1
+
+    # 3. Two chunks agreeing -> ANSWERED (not CONFLICT)
+    agreeing = parse_and_validate_llm_output(
+        json.dumps({
+            "status": "ANSWERED",
+            "answer_summary": "Both chunks agree.",
+            "claims": [{"statement": "Unified rule", "evidence_ids": ["c-1", "c-2"]}],
+        }),
+        allowed_evidence_ids=["c-1", "c-2"],
+    )
+    assert agreeing.status == "ANSWERED"
+
+    # 4. Different conditions / legal versions (same_legal_context=False) -> NOT CONFLICT
+    diff_ctx = parse_and_validate_llm_output(
+        json.dumps({
+            "status": "CONFLICT",
+            "answer_summary": "Different conditions.",
+            "claims": [{"statement": "Rule A", "evidence_ids": ["c-1"]}],
+            "conflicts": [{
+                "claim_a": "Rule under 2019 Act",
+                "evidence_ids_a": ["c-1"],
+                "claim_b": "Rule under 1986 Act",
+                "evidence_ids_b": ["c-2"],
+                "conflict_type": "INCOMPATIBLE_OUTCOME",
+                "same_legal_context": False,
+                "conflict_reason": "Different historical versions.",
+            }],
+        }),
+        allowed_evidence_ids=["c-1", "c-2"],
+    )
+    assert diff_ctx.status != "CONFLICT"
+
+    # 5. Unsupported conflict (empty conflicts or hallucinated evidence) -> rejected/downgraded
+    hallucinated_conflict = parse_and_validate_llm_output(
+        json.dumps({
+            "status": "CONFLICT",
+            "answer_summary": "Fake conflict.",
+            "claims": [],
+            "conflicts": [{
+                "claim_a": "A",
+                "evidence_ids_a": ["c-1"],
+                "claim_b": "B",
+                "evidence_ids_b": ["hallucinated-99"],
+                "conflict_type": "DIRECT_CONTRADICTION",
+                "same_legal_context": True,
+                "conflict_reason": "Fake",
+            }],
+        }),
+        allowed_evidence_ids=["c-1", "c-2"],
+    )
+    assert hallucinated_conflict.status == "INSUFFICIENT_EVIDENCE"
+
+    # 6. 100% hallucinated citations -> INSUFFICIENT_EVIDENCE (NOT ANSWER_WITHHELD)
+    all_hallucinated = parse_and_validate_llm_output(
+        json.dumps({
+            "status": "ANSWERED",
+            "answer_summary": "Ungrounded.",
+            "claims": [{"statement": "Fake claim", "evidence_ids": ["fake-99"]}],
+        }),
+        allowed_evidence_ids=["c-1"],
+    )
+    assert all_hallucinated.status != "ANSWER_WITHHELD"
+    assert all_hallucinated.uncertainty.insufficient_evidence is True
+    assert all_hallucinated.uncertainty.rejected_evidence_ids == ["fake-99"]
+
+    # 7. LLM attempting ANSWER_WITHHELD (blocked without approved policy) -> INVALID_LLM_OUTPUT
+    with pytest.raises(JuraServiceError) as withheld_exc:
+        parse_and_validate_llm_output(
+            json.dumps({"status": "ANSWER_WITHHELD", "answer_summary": "Withheld", "claims": []}),
+            allowed_evidence_ids=["c-1"],
+        )
+    assert withheld_exc.value.error_code == "INVALID_LLM_OUTPUT"
+
+    # 8. Arbitrary invalid status string rejected
+    with pytest.raises(JuraServiceError) as exc_info:
+        parse_and_validate_llm_output(
+            json.dumps({"status": "INVENTED_STATUS", "answer_summary": "Bad", "claims": []}),
+            allowed_evidence_ids=["c-1"],
+        )
+    assert exc_info.value.error_code == "INVALID_LLM_OUTPUT"

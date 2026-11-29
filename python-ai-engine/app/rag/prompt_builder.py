@@ -26,6 +26,8 @@ Strict grounding rules:
 
 Return a single valid JSON object with this exact schema:
 {
+  "status": "ANSWERED | PARTIAL_EVIDENCE | INSUFFICIENT_EVIDENCE | NEEDS_FACTS | CONFLICT | OUT_OF_SCOPE",
+  "status_reason": "Optional concise explanation when status is not ANSWERED.",
   "answer_summary": "Concise evidence-grounded summary.",
   "claims": [
     {
@@ -33,9 +35,26 @@ Return a single valid JSON object with this exact schema:
       "evidence_ids": ["exact chunk_id values from the supplied EVIDENCE blocks"]
     }
   ],
+  "conflicts": [
+    {
+      "claim_a": "First conflicting claim",
+      "evidence_ids_a": ["chunk_id"],
+      "claim_b": "Second incompatible claim",
+      "evidence_ids_b": ["chunk_id"],
+      "conflict_type": "DIRECT_CONTRADICTION | INCOMPATIBLE_OBLIGATION | INCOMPATIBLE_OUTCOME",
+      "same_legal_context": true,
+      "conflict_reason": "Why the two claims are materially incompatible under the same legal context."
+    }
+  ],
   "missing_information": ["Any gaps or unanswered parts of the question"],
   "insufficient_evidence": false
 }
+
+Status rules:
+- INSUFFICIENT_EVIDENCE: retrieved evidence is insufficient to answer reliably.
+- NEEDS_FACTS: essential facts about the user's situation are missing (list them in missing_information).
+- CONFLICT: ONLY when `conflicts` contains validated, materially incompatible claims in the same legal context (different conditions, dates, versions, or topics are NOT conflicts).
+- OUT_OF_SCOPE: the query is outside legal research or supported corpus functionality.
 """
 
 

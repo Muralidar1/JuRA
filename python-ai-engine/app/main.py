@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
+import tempfile
 from typing import AsyncIterator, Optional
 
 from fastapi import FastAPI
@@ -19,6 +21,7 @@ from app.api.rag import router as rag_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, settings as default_settings
 from app.embeddings.embedding_service import EmbeddingService
+from app.rag.idempotency import QueryIdempotencyStore
 from app.rag.rag_service import BasicRagService
 from app.retrieval.retriever import JavaChunkHydrationResolver, SemanticRetriever
 from app.services.health_service import HealthService
@@ -65,8 +68,21 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         application.state.qdrant_service,
         text_resolver=application.state.chunk_hydration_resolver,
     )
+    if app_settings.IDEMPOTENCY_DB_PATH:
+        idemp_path: Optional[Path] = Path(app_settings.IDEMPOTENCY_DB_PATH)
+    elif app_settings.ENVIRONMENT == "test":
+        idemp_path = Path(tempfile.mkdtemp(prefix="jura_test_idemp_")) / "idempotency.sqlite3"
+    else:
+        idemp_path = None
+    application.state.idempotency_store = QueryIdempotencyStore(
+        db_path=idemp_path,
+        ttl_seconds=app_settings.IDEMPOTENCY_TTL_SECONDS,
+        max_entries=app_settings.IDEMPOTENCY_MAX_ENTRIES,
+    )
     application.state.rag_service = BasicRagService(
-        app_settings, application.state.semantic_retriever
+        app_settings,
+        application.state.semantic_retriever,
+        idempotency_store=application.state.idempotency_store,
     )
 
     register_exception_handlers(application)

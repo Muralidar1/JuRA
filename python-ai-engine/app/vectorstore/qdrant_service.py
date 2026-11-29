@@ -19,6 +19,7 @@ from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    MatchAny,
     MatchValue,
     PointIdsList,
     PointStruct,
@@ -112,14 +113,20 @@ def build_chunk_payload(
 
 
 def build_qdrant_filter(filters: Optional[dict[str, Any]]) -> Optional[Filter]:
-    """Build a Qdrant Filter with exact MatchValue conditions from a dict."""
+    """Build a Qdrant Filter with exact MatchValue or MatchAny conditions from a dict."""
     if not filters:
         return None
     conditions: list[FieldCondition] = []
     for key, value in filters.items():
         if value is None:
             continue
-        conditions.append(FieldCondition(key=key, match=MatchValue(value=value)))
+        if isinstance(value, (list, tuple, set)):
+            items = [v for v in value if v is not None]
+            if not items:
+                continue
+            conditions.append(FieldCondition(key=key, match=MatchAny(any=items)))
+        else:
+            conditions.append(FieldCondition(key=key, match=MatchValue(value=value)))
     return Filter(must=conditions) if conditions else None
 
 

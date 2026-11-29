@@ -12,12 +12,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class BasicRagRequest(BaseModel):
-    """Natural-language legal research query request for Phase 5 basic RAG."""
+    """Natural-language legal research query request for Phase 5/6 RAG."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    query_id: Optional[str] = None
     query: str = Field(..., min_length=1, max_length=2000)
     corpus_release_id: str = Field(..., min_length=1)
+    eligible_provision_version_ids: Optional[list[str]] = None
     top_k: Optional[int] = Field(default=None, ge=1, le=50)
     min_score: Optional[float] = Field(default=None, ge=-1.0, le=1.0)
     filters: Optional[dict[str, Any]] = None
@@ -64,12 +66,29 @@ class RagClaim(BaseModel):
     unverified_evidence_ids: list[str] = Field(default_factory=list)
 
 
+class ConflictPair(BaseModel):
+    """Structured representation of two incompatible legal claims backed by evidence."""
+
+    claim_a: str = Field(..., min_length=1)
+    evidence_ids_a: list[str] = Field(..., min_length=1)
+    claim_b: str = Field(..., min_length=1)
+    evidence_ids_b: list[str] = Field(..., min_length=1)
+    conflict_type: Literal[
+        "DIRECT_CONTRADICTION",
+        "INCOMPATIBLE_OBLIGATION",
+        "INCOMPATIBLE_OUTCOME",
+    ]
+    same_legal_context: bool
+    conflict_reason: str = Field(..., min_length=1)
+
+
 class UncertaintyInfo(BaseModel):
     """Explicit uncertainty, missing-information, and citation-validation details."""
 
     insufficient_evidence: bool = False
     missing_information: list[str] = Field(default_factory=list)
     rejected_evidence_ids: list[str] = Field(default_factory=list)
+    conflicts: list[ConflictPair] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
 
@@ -91,10 +110,20 @@ class RetrievalMetadata(BaseModel):
 
 
 class BasicRagResponse(BaseModel):
-    """Structured Phase 5 RAG response with validated evidence references."""
+    """Structured Phase 5/6 RAG response with validated evidence references."""
 
+    query_id: Optional[str] = None
     query: str
-    status: Literal["ANSWERED", "INSUFFICIENT_EVIDENCE", "PARTIAL_EVIDENCE", "FAILED"]
+    status: Literal[
+        "ANSWERED",
+        "INSUFFICIENT_EVIDENCE",
+        "PARTIAL_EVIDENCE",
+        "NEEDS_FACTS",
+        "CONFLICT",
+        "OUT_OF_SCOPE",
+        "ANSWER_WITHHELD",
+        "FAILED",
+    ]
     answer_summary: str
     disclaimer: str = (
         "This is a legal research summary grounded in retrieved materials and does not "
@@ -105,3 +134,5 @@ class BasicRagResponse(BaseModel):
     uncertainty: UncertaintyInfo = Field(default_factory=UncertaintyInfo)
     retrieval_metadata: RetrievalMetadata
     evidence: list[RetrievedChunkEvidence] = Field(default_factory=list)
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None

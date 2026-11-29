@@ -36,6 +36,8 @@ app:
     python-base-url: ${PYTHON_AI_BASE_URL:http://localhost:8000}
     connect-timeout-ms: 5000
     read-timeout-ms: 60000
+    max-retries: 0
+    retry-backoff-ms: 150
   internal:
     api-token: ${INTERNAL_API_TOKEN:}
 

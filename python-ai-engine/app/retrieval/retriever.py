@@ -320,10 +320,12 @@ class SemanticRetriever:
         min_score: Optional[float] = None,
         filters: Optional[dict[str, Any]] = None,
         collection_name: Optional[str] = None,
+        eligible_provision_version_ids: Optional[Sequence[str]] = None,
     ) -> tuple[list[RetrievedChunkEvidence], list[str], int]:
         """
-        Embed query, search Qdrant (always filtered by corpus_release_id),
-        filter by min_score, deduplicate by chunk_id, and hydrate chunk text.
+        Embed query, search Qdrant (always filtered by corpus_release_id and, when
+        supplied by Java, eligible_provision_version_ids), filter by min_score,
+        deduplicate by chunk_id, and hydrate chunk text.
 
         Returns (hydrated_evidence, unhydrated_chunk_ids, raw_qdrant_hit_count).
         Unhydrated or provenance-mismatched chunks are NEVER included in `hydrated_evidence`.
@@ -333,8 +335,17 @@ class SemanticRetriever:
         effective_k = top_k if top_k is not None else self._settings.RAG_TOP_K
         effective_min_score = min_score if min_score is not None else self._settings.RAG_MIN_SCORE
 
+        eligible_set: Optional[set[str]] = None
         merged_filters: dict[str, Any] = dict(filters or {})
         merged_filters["corpus_release_id"] = cleaned_release_id
+
+        if eligible_provision_version_ids is not None:
+            eligible_list = [str(v).strip() for v in eligible_provision_version_ids if str(v).strip()]
+            if not eligible_list:
+                # Java explicitly determined zero eligible provision versions -> abstain without searching
+                return [], [], 0
+            eligible_set = set(eligible_list)
+            merged_filters["provision_version_id"] = sorted(eligible_set)
 
         query_vector = self._embedding_service.embed_text(cleaned_query)
         raw_hits = self._qdrant_service.search(
@@ -375,6 +386,9 @@ class SemanticRetriever:
                 unhydrated_ids.append(cid)
                 continue
             if not self._provenance_matches(cid, pl, record, cleaned_release_id):
+                unhydrated_ids.append(cid)
+                continue
+            if eligible_set is not None and record.provision_version_id not in eligible_set:
                 unhydrated_ids.append(cid)
                 continue
 

@@ -87,6 +87,11 @@ class Settings(BaseModel):
     REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
     DEPENDENCY_CHECK_TIMEOUT_SECONDS: float = Field(default=2.0, gt=0)
 
+    # Idempotency (Phase 6)
+    IDEMPOTENCY_DB_PATH: Optional[str] = Field(default=None)
+    IDEMPOTENCY_TTL_SECONDS: int = Field(default=3600, gt=0)
+    IDEMPOTENCY_MAX_ENTRIES: int = Field(default=10000, gt=0)
+
     @field_validator("LOG_LEVEL")
     @classmethod
     def validate_log_level(cls, value: str) -> str:

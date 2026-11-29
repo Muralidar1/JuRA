@@ -251,4 +251,67 @@ class PythonRagClientTest {
         assertThrows(InvalidRequestException.class, () -> client.query(req));
         mockServer.verify();
     }
+
+    @Test
+    void shouldSendCorrelationIdAndRetryTransient503OnceWithoutRetrying400() {
+        RestClient.Builder retryBuilder = RestClient.builder().baseUrl("http://localhost:8000");
+        MockRestServiceServer retryServer = MockRestServiceServer.bindTo(retryBuilder).build();
+        PythonRagClient retryClient = new PythonRagClient(retryBuilder.build(), 1, 0L);
+
+        UUID queryId = UUID.randomUUID();
+        UUID verId = UUID.randomUUID();
+        RagQueryRequest req = RagQueryRequest.builder()
+                .queryId(queryId)
+                .query("Retry test")
+                .corpusReleaseId(releaseId)
+                .eligibleProvisionVersionIds(java.util.List.of(verId))
+                .build();
+
+        String okJson = """
+                {
+                  "query_id": "%s",
+                  "query": "Retry test",
+                  "status": "ANSWERED",
+                  "answer_summary": "Recovered on retry.",
+                  "claims": [],
+                  "retrieval_metadata": {"top_k": 5, "min_score": 0.25},
+                  "evidence": []
+                }
+                """.formatted(queryId);
+
+        retryServer.expect(requestTo("http://localhost:8000/rag/query"))
+                .andExpect(header("X-Correlation-ID", "corr-retry-1"))
+                .andExpect(jsonPath("$.query_id").value(queryId.toString()))
+                .andExpect(jsonPath("$.eligible_provision_version_ids[0]").value(verId.toString()))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        retryServer.expect(requestTo("http://localhost:8000/rag/query"))
+                .andExpect(header("X-Correlation-ID", "corr-retry-1"))
+                .andRespond(withSuccess(okJson, MediaType.APPLICATION_JSON));
+
+        RagResponseDto res = retryClient.query(req, "corr-retry-1");
+        assertEquals("ANSWERED", res.getStatus());
+        assertEquals(queryId, res.getQueryId());
+        retryServer.verify();
+
+        // 400 Bad Request must NOT be retried
+        retryServer.reset();
+        retryServer.expect(requestTo("http://localhost:8000/rag/query"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+        assertThrows(PythonServiceException.class, () -> retryClient.query(req, "corr-no-retry"));
+        retryServer.verify();
+
+        // Default client (maxRetries=0) must make only 1 attempt on 503 to prevent duplicate LLM execution
+        mockServer.reset();
+        mockServer.expect(requestTo("http://localhost:8000/rag/query"))
+                .andExpect(header("X-Correlation-ID", "corr-single-attempt"))
+                .andExpect(jsonPath("$.query_id").value(queryId.toString()))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        PythonServiceException ex503 = assertThrows(
+                PythonServiceException.class,
+                () -> client.query(req, "corr-single-attempt")
+        );
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex503.getStatus());
+        mockServer.verify();
+    }
 }

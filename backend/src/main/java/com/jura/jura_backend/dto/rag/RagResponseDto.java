@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Data
 @Builder
@@ -16,6 +17,9 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RagResponseDto {
+
+    @JsonProperty("query_id")
+    private UUID queryId;
 
     @JsonProperty("query")
     private String query;
@@ -42,4 +46,10 @@ public class RagResponseDto {
     @JsonProperty("evidence")
     @Builder.Default
     private List<RagEvidenceDto> evidence = new ArrayList<>();
+
+    @JsonProperty("error_code")
+    private String errorCode;
+
+    @JsonProperty("error_message")
+    private String errorMessage;
 }

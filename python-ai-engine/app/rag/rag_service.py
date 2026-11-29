@@ -19,6 +19,7 @@ from app.models.rag_contracts import (
     RetrievalMetadata,
     UncertaintyInfo,
 )
+from app.rag.idempotency import QueryIdempotencyStore, compute_request_fingerprint
 from app.rag.prompt_builder import build_context_from_evidence, build_rag_prompts
 from app.retrieval.retriever import SemanticRetriever
 from app.utils.exceptions import JuraServiceError
@@ -35,10 +36,12 @@ class BasicRagService:
         settings: Settings,
         retriever: SemanticRetriever,
         llm_provider: Optional[LlmProvider] = None,
+        idempotency_store: Optional[QueryIdempotencyStore] = None,
     ) -> None:
         self._settings = settings
         self._retriever = retriever
         self._llm_provider = llm_provider
+        self._idempotency_store = idempotency_store
 
     def _get_llm_provider(self) -> LlmProvider:
         if self._llm_provider is not None:
@@ -51,23 +54,52 @@ class BasicRagService:
         request: BasicRagRequest,
         collection_name: Optional[str] = None,
     ) -> BasicRagResponse:
-        """Execute the end-to-end Phase 5 basic RAG pipeline."""
+        """Execute the end-to-end Phase 5/6 RAG pipeline with idempotency protection."""
+        qid = request.query_id.strip() if isinstance(request.query_id, str) and request.query_id.strip() else None
+        if qid is not None and self._idempotency_store is not None:
+            fingerprint = compute_request_fingerprint(request)
+            cached, owner_token = self._idempotency_store.acquire_or_wait(
+                qid,
+                fingerprint,
+                wait_timeout_seconds=self._settings.REQUEST_TIMEOUT_SECONDS,
+            )
+            if cached is not None or owner_token is None:
+                assert cached is not None
+                return cached
+            try:
+                response = self._execute_pipeline(request, collection_name=collection_name)
+                self._idempotency_store.complete(qid, fingerprint, owner_token, response)
+                return response
+            except Exception:
+                self._idempotency_store.abort(qid, owner_token)
+                raise
+
+        return self._execute_pipeline(request, collection_name=collection_name)
+
+    def _execute_pipeline(
+        self,
+        request: BasicRagRequest,
+        collection_name: Optional[str] = None,
+    ) -> BasicRagResponse:
         cleaned_query = self._retriever.validate_query(request.query)
         effective_top_k = request.top_k if request.top_k is not None else self._settings.RAG_TOP_K
         effective_min_score = (
             request.min_score if request.min_score is not None else self._settings.RAG_MIN_SCORE
         )
 
-        # 1. Semantic retrieval (mandatory corpus_release_id + chunk hydration)
+        # 1. Semantic retrieval (mandatory corpus_release_id + optional eligible_provision_version_ids + chunk hydration)
         cleaned_release_id = self._retriever.validate_corpus_release_id(request.corpus_release_id)
-        evidence, unhydrated_chunk_ids, raw_hit_count = self._retriever.retrieve(
-            query=cleaned_query,
-            corpus_release_id=cleaned_release_id,
-            top_k=effective_top_k,
-            min_score=effective_min_score,
-            filters=request.filters,
-            collection_name=collection_name,
-        )
+        retrieve_kwargs: dict[str, object] = {
+            "query": cleaned_query,
+            "corpus_release_id": cleaned_release_id,
+            "top_k": effective_top_k,
+            "min_score": effective_min_score,
+            "filters": request.filters,
+            "collection_name": collection_name,
+        }
+        if request.eligible_provision_version_ids is not None:
+            retrieve_kwargs["eligible_provision_version_ids"] = request.eligible_provision_version_ids
+        evidence, unhydrated_chunk_ids, raw_hit_count = self._retriever.retrieve(**retrieve_kwargs)  # type: ignore[arg-type]
 
         # 2. Handle no hydrated evidence without calling LLM
         if not evidence:
@@ -79,6 +111,7 @@ class BasicRagService:
                 else ["No matching legal provisions met the retrieval relevance threshold."]
             )
             return BasicRagResponse(
+                query_id=request.query_id,
                 query=cleaned_query,
                 status="INSUFFICIENT_EVIDENCE",
                 answer_summary=(
@@ -110,12 +143,15 @@ class BasicRagService:
 
         if not built_context.included_chunks:
             return BasicRagResponse(
+                query_id=request.query_id,
                 query=cleaned_query,
                 status="FAILED",
                 answer_summary=(
                     "Retrieved evidence exceeded the configured context token budget; "
                     "no chunks could fit into the prompt context."
                 ),
+                error_code="CONTEXT_OVERFLOW",
+                error_message="Retrieved evidence exceeded the configured context token budget.",
                 claims=[],
                 uncertainty=UncertaintyInfo(
                     insufficient_evidence=True,
@@ -154,9 +190,12 @@ class BasicRagService:
         except JuraServiceError as exc:
             logger.warning("RAG generation/validation failed [%s]: %s", exc.error_code, exc.message)
             return BasicRagResponse(
+                query_id=request.query_id,
                 query=cleaned_query,
                 status="FAILED",
                 answer_summary=f"RAG generation failed ({exc.error_code}): {exc.message}",
+                error_code=exc.error_code,
+                error_message=exc.message,
                 claims=[],
                 uncertainty=UncertaintyInfo(
                     insufficient_evidence=True,
@@ -188,7 +227,9 @@ class BasicRagService:
                 "Partial hydration: some retrieved chunks lacked authoritative text and were excluded."
             )
 
-        if validated.uncertainty.insufficient_evidence and not any(
+        if validated.status in {"NEEDS_FACTS", "OUT_OF_SCOPE", "CONFLICT"}:
+            final_status = validated.status
+        elif validated.uncertainty.insufficient_evidence and not any(
             c.evidence_ids for c in validated.claims
         ):
             final_status = "INSUFFICIENT_EVIDENCE"
@@ -203,6 +244,7 @@ class BasicRagService:
             final_status = "ANSWERED"
 
         return BasicRagResponse(
+            query_id=request.query_id,
             query=cleaned_query,
             status=final_status,
             answer_summary=validated.answer_summary,
