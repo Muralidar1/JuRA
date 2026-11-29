@@ -1,2 +1,6 @@
 [tool.pytest.ini_options]
 timeout = 30
+addopts = "-m 'not integration'"
+markers = [
+    "integration: integration tests requiring an isolated Qdrant instance (excluded by default)",
+]

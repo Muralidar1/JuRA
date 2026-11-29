@@ -17,8 +17,10 @@ from fastapi import FastAPI
 from app.api.health import router as health_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, settings as default_settings
+from app.embeddings.embedding_service import EmbeddingService
 from app.services.health_service import HealthService
 from app.utils.exceptions import register_exception_handlers
+from app.vectorstore.qdrant_service import QdrantVectorStoreService
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,8 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         configure_logging(app_settings.LOG_LEVEL)
         app.state.settings = app_settings
         app.state.health_service = HealthService(app_settings)
+        app.state.embedding_service = EmbeddingService(app_settings)
+        app.state.qdrant_service = QdrantVectorStoreService(app_settings)
         logger.info(
             "Starting %s v%s (env=%s)",
             app_settings.APP_NAME,
@@ -53,6 +57,8 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     # Ensure state is initialized even if routes are inspected outside lifespan
     application.state.settings = app_settings
     application.state.health_service = HealthService(app_settings)
+    application.state.embedding_service = EmbeddingService(app_settings)
+    application.state.qdrant_service = QdrantVectorStoreService(app_settings)
 
     register_exception_handlers(application)
     application.include_router(health_router)

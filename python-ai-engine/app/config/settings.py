@@ -24,6 +24,7 @@ except ImportError:
 
 _DEFAULT_BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
 AllowedLlmProvider = Literal["gemini", "openai", "anthropic", "ollama", "none"]
+AllowedDistanceMetric = Literal["Cosine", "Dot", "Euclid"]
 
 
 class Settings(BaseModel):
@@ -52,11 +53,16 @@ class Settings(BaseModel):
     QDRANT_HOST: str = Field(default="localhost")
     QDRANT_PORT: int = Field(default=6333, ge=1, le=65535)
     QDRANT_URL: Optional[str] = Field(default=None)
+    QDRANT_API_KEY: Optional[str] = Field(default=None, repr=False)
     QDRANT_COLLECTION_NAME: str = Field(default="jura_legal_chunks")
+    QDRANT_DISTANCE_METRIC: AllowedDistanceMetric = Field(default="Cosine")
 
     # Embedding configuration
     EMBEDDING_MODEL_NAME: str = Field(default="sentence-transformers/all-MiniLM-L6-v2")
+    EMBEDDING_MODEL_REVISION: Optional[str] = Field(default=None)
     EMBEDDING_DIMENSION: int = Field(default=384, gt=0)
+    EMBEDDING_BATCH_SIZE: int = Field(default=32, gt=0)
+    EMBEDDING_NORMALIZE: bool = Field(default=True)
 
     # Chunking
     MAX_CHUNK_CHARS: int = Field(default=1500, gt=0)
@@ -124,11 +130,17 @@ def load_settings() -> Settings:
         QDRANT_HOST=os.getenv("QDRANT_HOST", "localhost"),
         QDRANT_PORT=int(os.getenv("QDRANT_PORT", "6333")),
         QDRANT_URL=os.getenv("QDRANT_URL") or None,
+        QDRANT_API_KEY=os.getenv("QDRANT_API_KEY") or None,
         QDRANT_COLLECTION_NAME=os.getenv("QDRANT_COLLECTION_NAME", "jura_legal_chunks"),
+        QDRANT_DISTANCE_METRIC=os.getenv("QDRANT_DISTANCE_METRIC", "Cosine"),
         EMBEDDING_MODEL_NAME=os.getenv(
             "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
         ),
+        EMBEDDING_MODEL_REVISION=os.getenv("EMBEDDING_MODEL_REVISION") or None,
         EMBEDDING_DIMENSION=int(os.getenv("EMBEDDING_DIMENSION", "384")),
+        EMBEDDING_BATCH_SIZE=int(os.getenv("EMBEDDING_BATCH_SIZE", "32")),
+        EMBEDDING_NORMALIZE=os.getenv("EMBEDDING_NORMALIZE", "true").strip().lower()
+        in {"1", "true", "yes", "on"},
         MAX_CHUNK_CHARS=int(os.getenv("MAX_CHUNK_CHARS", "1500")),
         LLM_PROVIDER=os.getenv("LLM_PROVIDER", "none").lower(),
         LLM_API_KEY=os.getenv("LLM_API_KEY") or None,
