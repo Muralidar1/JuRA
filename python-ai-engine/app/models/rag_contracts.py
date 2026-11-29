@@ -1,0 +1,107 @@
+"""
+app/models/rag_contracts.py
+
+Phase 5 request, evidence, context, and structured RAG response contracts.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class BasicRagRequest(BaseModel):
+    """Natural-language legal research query request for Phase 5 basic RAG."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    query: str = Field(..., min_length=1, max_length=2000)
+    corpus_release_id: str = Field(..., min_length=1)
+    top_k: Optional[int] = Field(default=None, ge=1, le=50)
+    min_score: Optional[float] = Field(default=None, ge=-1.0, le=1.0)
+    filters: Optional[dict[str, Any]] = None
+
+
+class RetrievedChunkEvidence(BaseModel):
+    """Retrieved legal chunk evidence with Qdrant score and preserved provenance."""
+
+    chunk_id: str
+    point_id: str
+    score: float
+    instrument_id: Optional[str] = None
+    provision_id: Optional[str] = None
+    provision_version_id: Optional[str] = None
+    document_id: Optional[str] = None
+    corpus_release_id: Optional[str] = None
+    section_number: Optional[str] = None
+    heading: Optional[str] = None
+    page_start: Optional[int] = None
+    page_end: Optional[int] = None
+    legal_status: Optional[str] = None
+    text: str = ""
+    text_resolved: bool = False
+
+
+class BuiltContext(BaseModel):
+    """Token-budgeted legal evidence context built from retrieved chunks."""
+
+    context_text: str
+    included_chunks: list[RetrievedChunkEvidence] = Field(default_factory=list)
+    included_chunk_ids: list[str] = Field(default_factory=list)
+    excluded_for_budget_ids: list[str] = Field(default_factory=list)
+    duplicate_skipped_ids: list[str] = Field(default_factory=list)
+    estimated_tokens: int = 0
+    token_budget: int = 0
+    context_overflow: bool = False
+
+
+class RagClaim(BaseModel):
+    """Single structured legal research claim with backend-validated evidence IDs."""
+
+    statement: str
+    evidence_ids: list[str] = Field(default_factory=list)
+    unverified_evidence_ids: list[str] = Field(default_factory=list)
+
+
+class UncertaintyInfo(BaseModel):
+    """Explicit uncertainty, missing-information, and citation-validation details."""
+
+    insufficient_evidence: bool = False
+    missing_information: list[str] = Field(default_factory=list)
+    rejected_evidence_ids: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class RetrievalMetadata(BaseModel):
+    """Operational metadata about semantic retrieval, context budgeting, and generation."""
+
+    top_k: int
+    min_score: float
+    retrieved_count: int = 0
+    filtered_count: int = 0
+    context_chunk_ids: list[str] = Field(default_factory=list)
+    excluded_for_budget_ids: list[str] = Field(default_factory=list)
+    unhydrated_chunk_ids: list[str] = Field(default_factory=list)
+    estimated_context_tokens: int = 0
+    context_overflow: bool = False
+    provider: Optional[str] = None
+    model_name: Optional[str] = None
+    corpus_release_id: Optional[str] = None
+
+
+class BasicRagResponse(BaseModel):
+    """Structured Phase 5 RAG response with validated evidence references."""
+
+    query: str
+    status: Literal["ANSWERED", "INSUFFICIENT_EVIDENCE", "PARTIAL_EVIDENCE", "FAILED"]
+    answer_summary: str
+    disclaimer: str = (
+        "This is a legal research summary grounded in retrieved materials and does not "
+        "constitute legal advice. Temporal legal-version applicability is not yet "
+        "automatically enforced in Phase 5."
+    )
+    claims: list[RagClaim] = Field(default_factory=list)
+    uncertainty: UncertaintyInfo = Field(default_factory=UncertaintyInfo)
+    retrieval_metadata: RetrievalMetadata
+    evidence: list[RetrievedChunkEvidence] = Field(default_factory=list)

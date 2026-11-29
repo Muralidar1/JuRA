@@ -27,6 +27,10 @@ from qdrant_client.models import PointStruct
 
 from app.chunking.legal_chunker import ChunkCorpusContext, LegalChunk
 from app.embeddings.embedding_service import EmbeddingModelInfo, EmbeddingService
+from app.ingestion.chunk_registration_client import (
+    ChunkRegistrationClient,
+    JavaChunkRegistrationClient,
+)
 from app.ingestion.ingestion_service import IngestionInspectionReport, run_ingestion_pipeline
 from app.vectorstore.qdrant_service import (
     QdrantVectorStoreService,
@@ -107,10 +111,14 @@ class VectorIngestionReport(BaseModel):
     expected_count: int = 0
     rejected_chunks_count: int = 0
     rejected_chunks: list[RejectedChunkRecord] = Field(default_factory=list)
+    postgresql_registered_count: int = 0
+    postgresql_already_existing_count: int = 0
     upserted_count: int = 0
     verified_count: int = 0
     failed_count: int = 0
     failed_chunks: list[FailedChunkRecord] = Field(default_factory=list)
+    failed_vector_chunk_ids: list[str] = Field(default_factory=list)
+    retry_vector_upsert_safe: bool = False
     scoped_verified_point_counts: dict[str, int] = Field(default_factory=dict)
     reconciled_stale_points_deleted: int = 0
     verification_passed: bool = False
@@ -257,6 +265,7 @@ def ingest_chunks_to_qdrant(
     confirm_replace_release_document: bool = False,
     replace_release_id: Optional[str] = None,
     replace_document_id: Optional[str] = None,
+    registration_client: Optional[ChunkRegistrationClient] = None,
 ) -> VectorIngestionReport:
     """
     Execute the Phase 4 vector ingestion and strict verification workflow.
@@ -306,61 +315,25 @@ def ingest_chunks_to_qdrant(
             phase3_extraction_status=phase3_extraction_status,
         )
 
-    # Validate replacement scope & acquire process-local lock before writing if replacing
+    # Temporarily disable Qdrant-only replacement until PostgreSQL legal_chunks reconciliation exists
     if confirm_replace_release_document:
-        scopes = {(chunk.corpus_release_id, chunk.source_document_id) for chunk in valid_chunks}
-        if (
-            not replace_release_id
-            or not replace_document_id
-            or scopes != {(replace_release_id, replace_document_id)}
-        ):
-            return VectorIngestionReport(
-                status="FAILED",
-                collection_name=target_collection,
-                total_chunks_received=len(chunk_list),
-                valid_chunks_count=len(valid_chunks),
-                expected_count=0,
-                rejected_chunks_count=len(rejected),
-                rejected_chunks=rejected,
-                failed_count=len(rejected) + len(valid_chunks),
-                verification_passed=False,
-                verification_errors=[
-                    "Replacement scope mismatch: replace_release_id/replace_document_id "
-                    f"({replace_release_id!r}, {replace_document_id!r}) does not match batch scope {scopes}"
-                ],
-                phase3_extraction_status=phase3_extraction_status,
-            )
-
-        try:
-            with acquire_replacement_lock(replace_release_id, replace_document_id):
-                return _execute_ingest_and_verify(
-                    chunk_list=chunk_list,
-                    valid_chunks=valid_chunks,
-                    rejected=rejected,
-                    target_collection=target_collection,
-                    embedding_service=embedding_service,
-                    qdrant_service=qdrant_service,
-                    batch_size=batch_size,
-                    verify_batch_size=verify_batch_size,
-                    phase3_extraction_status=phase3_extraction_status,
-                    confirm_replace_release_document=True,
-                    replace_release_id=replace_release_id,
-                    replace_document_id=replace_document_id,
-                )
-        except ReplacementLockError as exc:
-            return VectorIngestionReport(
-                status="FAILED",
-                collection_name=target_collection,
-                total_chunks_received=len(chunk_list),
-                valid_chunks_count=len(valid_chunks),
-                expected_count=0,
-                rejected_chunks_count=len(rejected),
-                rejected_chunks=rejected,
-                failed_count=len(rejected) + len(valid_chunks),
-                verification_passed=False,
-                verification_errors=[str(exc)],
-                phase3_extraction_status=phase3_extraction_status,
-            )
+        return VectorIngestionReport(
+            status="FAILED",
+            collection_name=target_collection,
+            total_chunks_received=len(chunk_list),
+            valid_chunks_count=len(valid_chunks),
+            expected_count=0,
+            rejected_chunks_count=len(rejected),
+            rejected_chunks=rejected,
+            failed_count=len(rejected) + len(valid_chunks),
+            reconciled_stale_points_deleted=0,
+            verification_passed=False,
+            verification_errors=[
+                "Replacement (confirm_replace_release_document=True) is temporarily disabled "
+                "until authoritative PostgreSQL legal_chunks reconciliation is implemented."
+            ],
+            phase3_extraction_status=phase3_extraction_status,
+        )
 
     return _execute_ingest_and_verify(
         chunk_list=chunk_list,
@@ -375,6 +348,7 @@ def ingest_chunks_to_qdrant(
         confirm_replace_release_document=False,
         replace_release_id=None,
         replace_document_id=None,
+        registration_client=registration_client,
     )
 
 
@@ -392,6 +366,7 @@ def _execute_ingest_and_verify(
     confirm_replace_release_document: bool,
     replace_release_id: Optional[str],
     replace_document_id: Optional[str],
+    registration_client: Optional[ChunkRegistrationClient] = None,
 ) -> VectorIngestionReport:
     # Ensure/validate collection before generating/upserting vectors
     qdrant_service.ensure_collection(target_collection)
@@ -403,18 +378,60 @@ def _execute_ingest_and_verify(
 
     # Build deterministic Qdrant points & provenance payloads (deduplicate by point ID)
     points_by_id: dict[str, PointStruct] = {}
+    unique_chunks_with_pids: dict[str, tuple[LegalChunk, str]] = {}
     for chunk, vector in zip(valid_chunks, vectors):
         point_id = compute_qdrant_point_id(chunk.chunk_id)
         payload = build_chunk_payload(chunk, embedding_info=model_info)
         points_by_id[point_id] = PointStruct(id=point_id, vector=vector, payload=payload)
+        unique_chunks_with_pids[point_id] = (chunk, point_id)
 
     points = list(points_by_id.values())
     expected_count = len(points)
-
-    # Upsert points in batches with per-batch failure handling
     effective_batch = batch_size or model_info.batch_size
+
+    # Step 3-4: Register authoritative chunks with Java/PostgreSQL BEFORE Qdrant upsert
+    active_reg_client = registration_client or JavaChunkRegistrationClient(qdrant_service._settings)
+    chunks_by_release: dict[str, list[tuple[LegalChunk, str]]] = {}
+    for chunk, pid in unique_chunks_with_pids.values():
+        chunks_by_release.setdefault(chunk.corpus_release_id, []).append((chunk, pid))
+
+    pg_registered_total = 0
+    pg_existing_total = 0
+    try:
+        for rel_id, rel_items in chunks_by_release.items():
+            reg_res = active_reg_client.register_chunks(
+                corpus_release_id=rel_id,
+                chunks_with_point_ids=rel_items,
+                batch_size=effective_batch,
+            )
+            pg_registered_total += len(reg_res.registered_chunk_ids)
+            pg_existing_total += len(reg_res.already_existing_chunk_ids)
+    except Exception as exc:
+        err_msg = f"Authoritative Java/PostgreSQL chunk registration failed; aborting Qdrant upsert: {exc}"
+        logger.error(err_msg)
+        return VectorIngestionReport(
+            status="FAILED",
+            collection_name=target_collection,
+            embedding_model=model_info,
+            total_chunks_received=len(chunk_list),
+            valid_chunks_count=len(valid_chunks),
+            expected_count=expected_count,
+            rejected_chunks_count=len(rejected),
+            rejected_chunks=rejected,
+            postgresql_registered_count=pg_registered_total,
+            postgresql_already_existing_count=pg_existing_total,
+            upserted_count=0,
+            verified_count=0,
+            failed_count=len(rejected) + expected_count,
+            verification_passed=False,
+            verification_errors=[err_msg],
+            phase3_extraction_status=phase3_extraction_status,
+        )
+
+    # Step 5: Upsert points in Qdrant with per-batch failure handling
     upserted_points: list[PointStruct] = []
     failed_chunks: list[FailedChunkRecord] = []
+    failed_vector_chunk_ids: list[str] = []
     upsert_errors: list[str] = []
 
     for start in range(0, len(points), effective_batch):
@@ -423,7 +440,7 @@ def _execute_ingest_and_verify(
             qdrant_service.upsert_points(batch_points, collection_name=target_collection)
             upserted_points.extend(batch_points)
         except Exception as exc:
-            err_msg = f"Upsert batch starting at {start} failed: {exc}"
+            err_msg = f"Upsert batch starting at {start} failed (PostgreSQL records preserved): {exc}"
             logger.error(err_msg)
             upsert_errors.append(err_msg)
             for pt in batch_points:
@@ -431,6 +448,8 @@ def _execute_ingest_and_verify(
                 failed_chunks.append(
                     FailedChunkRecord(chunk_id=cid, point_id=str(pt.id), reason=str(exc))
                 )
+                if cid:
+                    failed_vector_chunk_ids.append(cid)
 
     # Strict verification of every upserted point
     verified_count = 0
@@ -518,10 +537,14 @@ def _execute_ingest_and_verify(
         expected_count=expected_count,
         rejected_chunks_count=len(rejected),
         rejected_chunks=rejected,
+        postgresql_registered_count=pg_registered_total,
+        postgresql_already_existing_count=pg_existing_total,
         upserted_count=len(upserted_points),
         verified_count=verified_count,
         failed_count=len(rejected) + len(failed_chunks),
         failed_chunks=failed_chunks,
+        failed_vector_chunk_ids=failed_vector_chunk_ids,
+        retry_vector_upsert_safe=bool(failed_vector_chunk_ids or not verification_passed),
         scoped_verified_point_counts=scoped_counts,
         reconciled_stale_points_deleted=reconciled_deleted,
         verification_passed=verification_passed,
@@ -543,10 +566,11 @@ def ingest_pdf_to_qdrant(
     confirm_replace_release_document: bool = False,
     replace_release_id: Optional[str] = None,
     replace_document_id: Optional[str] = None,
+    registration_client: Optional[ChunkRegistrationClient] = None,
 ) -> tuple[IngestionInspectionReport, VectorIngestionReport]:
     """
     Execute the complete Phase 3 -> Phase 4 workflow:
-    PDF -> Phase 3 run_ingestion_pipeline() -> Embeddings -> Qdrant -> Verification.
+    PDF -> Phase 3 run_ingestion_pipeline() -> Embeddings -> Java/PostgreSQL -> Qdrant -> Verification.
     """
     effective_max_chars = max_chunk_chars or qdrant_service._settings.MAX_CHUNK_CHARS
     phase3_report = run_ingestion_pipeline(
@@ -567,5 +591,6 @@ def ingest_pdf_to_qdrant(
         confirm_replace_release_document=confirm_replace_release_document,
         replace_release_id=replace_release_id,
         replace_document_id=replace_document_id,
+        registration_client=registration_client,
     )
     return phase3_report, vector_report

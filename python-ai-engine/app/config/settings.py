@@ -70,6 +70,18 @@ class Settings(BaseModel):
     # LLM configuration (never hardcode API keys)
     LLM_PROVIDER: AllowedLlmProvider = Field(default="none")
     LLM_API_KEY: Optional[str] = Field(default=None, repr=False)
+    LLM_MODEL_NAME: str = Field(default="gemini-2.0-flash")
+    LLM_BASE_URL: Optional[str] = Field(default=None)
+
+    # Java Spring Boot internal API (authoritative legal corpus & chunk hydration)
+    JAVA_BACKEND_URL: str = Field(default="http://localhost:8080")
+    INTERNAL_API_TOKEN: Optional[str] = Field(default=None, repr=False)
+
+    # RAG & retrieval configuration
+    MAX_QUERY_LENGTH: int = Field(default=2000, gt=0)
+    RAG_TOP_K: int = Field(default=5, ge=1, le=50)
+    RAG_MIN_SCORE: float = Field(default=0.25, ge=-1.0, le=1.0)
+    RAG_CONTEXT_TOKEN_BUDGET: int = Field(default=3000, gt=0)
 
     # Timeouts
     REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
@@ -144,6 +156,14 @@ def load_settings() -> Settings:
         MAX_CHUNK_CHARS=int(os.getenv("MAX_CHUNK_CHARS", "1500")),
         LLM_PROVIDER=os.getenv("LLM_PROVIDER", "none").lower(),
         LLM_API_KEY=os.getenv("LLM_API_KEY") or None,
+        LLM_MODEL_NAME=os.getenv("LLM_MODEL_NAME", "gemini-2.0-flash"),
+        LLM_BASE_URL=os.getenv("LLM_BASE_URL") or None,
+        JAVA_BACKEND_URL=os.getenv("JAVA_BACKEND_URL", "http://localhost:8080"),
+        INTERNAL_API_TOKEN=os.getenv("INTERNAL_API_TOKEN") or None,
+        MAX_QUERY_LENGTH=int(os.getenv("MAX_QUERY_LENGTH", "2000")),
+        RAG_TOP_K=int(os.getenv("RAG_TOP_K", "5")),
+        RAG_MIN_SCORE=float(os.getenv("RAG_MIN_SCORE", "0.25")),
+        RAG_CONTEXT_TOKEN_BUDGET=int(os.getenv("RAG_CONTEXT_TOKEN_BUDGET", "3000")),
         REQUEST_TIMEOUT_SECONDS=float(os.getenv("REQUEST_TIMEOUT_SECONDS", "30.0")),
         DEPENDENCY_CHECK_TIMEOUT_SECONDS=float(
             os.getenv("DEPENDENCY_CHECK_TIMEOUT_SECONDS", "2.0")

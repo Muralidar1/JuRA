@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import fitz
+import httpx
 import numpy as np
 import pytest
 from qdrant_client import QdrantClient
@@ -33,6 +34,10 @@ from app.chunking.legal_chunker import (
 )
 from app.config.settings import Settings
 from app.embeddings.embedding_service import EmbeddingService, preprocess_embedding_text
+from app.ingestion.chunk_registration_client import (
+    ChunkRegistrationBatchResult,
+    JavaChunkRegistrationClient,
+)
 from app.ingestion.vector_ingestion_service import (
     _ACTIVE_REPLACEMENT_SCOPES,
     acquire_replacement_lock,
@@ -80,6 +85,29 @@ class _FakeEmbeddingModel:
                     vec = vec / norm
             vectors.append(vec)
         return np.asarray(vectors, dtype=np.float32)
+
+
+class _InMemoryRegistrationClient:
+    """In-memory stub simulating Java's idempotent /api/internal/chunks/register."""
+
+    def __init__(self) -> None:
+        self.registered: dict[str, tuple[str, str]] = {}  # chunk_id -> (release_id, text)
+
+    def register_chunks(self, corpus_release_id, chunks_with_point_ids, batch_size=32):
+        reg_ids: list[str] = []
+        exist_ids: list[str] = []
+        for chunk, _ in chunks_with_point_ids:
+            if chunk.chunk_id in self.registered:
+                exist_ids.append(chunk.chunk_id)
+            else:
+                self.registered[chunk.chunk_id] = (corpus_release_id, chunk.text)
+                reg_ids.append(chunk.chunk_id)
+        return ChunkRegistrationBatchResult(
+            corpus_release_id=corpus_release_id,
+            registered_chunk_ids=reg_ids,
+            already_existing_chunk_ids=exist_ids,
+            all_succeeded=True,
+        )
 
 
 def _sample_chunk(
@@ -253,12 +281,15 @@ def test_qdrant_idempotent_reingestion_filtering_and_retrieval() -> None:
         text="District Commission shall have jurisdiction up to one crore rupees.",
     )
 
+    reg_client = _InMemoryRegistrationClient()
     report_1 = ingest_chunks_to_qdrant(
         [chunk_1, chunk_2],
         embedding_service=emb_service,
         qdrant_service=qdrant_service,
+        registration_client=reg_client,
     )
     assert report_1.status == "SUCCESS"
+    assert report_1.postgresql_registered_count == 2
     assert report_1.upserted_count == 2
     assert report_1.verified_count == 2
     assert report_1.scoped_verified_point_counts["rel-2026-01::doc-cpa-2019-gazette"] == 2
@@ -275,6 +306,7 @@ def test_qdrant_idempotent_reingestion_filtering_and_retrieval() -> None:
         [chunk_1_updated, chunk_2],
         embedding_service=emb_service,
         qdrant_service=qdrant_service,
+        registration_client=reg_client,
     )
     assert report_2.status == "SUCCESS"
     assert report_2.verified_count == 2
@@ -321,6 +353,7 @@ def test_ingestion_rejects_malformed_chunks_without_silently_skipping() -> None:
         [valid, malformed],
         embedding_service=emb_service,
         qdrant_service=qdrant_service,
+        registration_client=_InMemoryRegistrationClient(),
     )
     assert report.status == "PARTIAL"
     assert report.valid_chunks_count == 1
@@ -381,6 +414,7 @@ def test_end_to_end_pdf_to_qdrant_pipeline_and_cli_error_handling(tmp_path: Path
         context=context,
         embedding_service=emb_service,
         qdrant_service=qdrant_service,
+        registration_client=_InMemoryRegistrationClient(),
     )
     assert p3_report.extraction_status == "SUCCESS"
     assert p3_report.chunks_count >= 2
@@ -462,7 +496,10 @@ def test_multi_provision_pdf_per_unit_mapping_and_unresolved_rejection(tmp_path:
         unit_mappings=unit_mappings,
         ambiguous_mapping_keys=ambiguous,
     )
-    p3_rep, v_rep = ingest_pdf_to_qdrant(pdf_path, ctx_mapped, emb_service, qdrant_service)
+    reg_client = _InMemoryRegistrationClient()
+    p3_rep, v_rep = ingest_pdf_to_qdrant(
+        pdf_path, ctx_mapped, emb_service, qdrant_service, registration_client=reg_client
+    )
     assert p3_rep.chunks_count == 3
     assert v_rep.status == "PARTIAL"
     assert v_rep.valid_chunks_count == 2
@@ -485,7 +522,9 @@ def test_multi_provision_pdf_per_unit_mapping_and_unresolved_rejection(tmp_path:
         corpus_release_tag="2026.01",
         legal_status="IN_FORCE",
     )
-    _, v_rep_global = ingest_pdf_to_qdrant(pdf_path, ctx_global, emb_service, qdrant_service)
+    _, v_rep_global = ingest_pdf_to_qdrant(
+        pdf_path, ctx_global, emb_service, qdrant_service, registration_client=reg_client
+    )
     assert v_rep_global.status == "FAILED"
     assert v_rep_global.valid_chunks_count == 0
     assert v_rep_global.rejected_chunks_count == 3
@@ -508,7 +547,8 @@ def test_verification_catches_missing_points_payload_mismatch_and_partial_batch_
         {"id": pid_1, "payload": build_chunk_payload(c1), "vector": [0.1] * 64}
         # pid_2 missing!
     ]
-    rep_missing = ingest_chunks_to_qdrant([c1, c2], emb_service, mock_qdrant)
+    reg_client = _InMemoryRegistrationClient()
+    rep_missing = ingest_chunks_to_qdrant([c1, c2], emb_service, mock_qdrant, registration_client=reg_client)
     assert not rep_missing.verification_passed
     assert rep_missing.status == "PARTIAL"
     assert rep_missing.verified_count == 1
@@ -521,7 +561,7 @@ def test_verification_catches_missing_points_payload_mismatch_and_partial_batch_
         {"id": pid_1, "payload": bad_payload, "vector": [0.1] * 64},
         {"id": pid_2, "payload": build_chunk_payload(c2), "vector": [0.1] * 64},
     ]
-    rep_mismatch = ingest_chunks_to_qdrant([c1, c2], emb_service, mock_qdrant)
+    rep_mismatch = ingest_chunks_to_qdrant([c1, c2], emb_service, mock_qdrant, registration_client=reg_client)
     assert not rep_mismatch.verification_passed
     assert any("Payload mismatch" in err for err in rep_mismatch.verification_errors)
 
@@ -531,36 +571,20 @@ def test_verification_catches_missing_points_payload_mismatch_and_partial_batch_
         {"id": pid_1, "payload": build_chunk_payload(c1), "vector": [0.1] * 64}
     ]
     mock_qdrant.count_points.return_value = 1
-    rep_partial = ingest_chunks_to_qdrant([c1, c2], emb_service, mock_qdrant, batch_size=1)
+    rep_partial = ingest_chunks_to_qdrant(
+        [c1, c2], emb_service, mock_qdrant, batch_size=1, registration_client=reg_client
+    )
     assert rep_partial.status == "PARTIAL"
     assert rep_partial.upserted_count == 1
     assert rep_partial.failed_count == 1
     assert not rep_partial.verification_passed
 
 
-def test_release_aware_reconciliation_only_on_authorized_verified_success() -> None:
+def test_replacement_is_temporarily_disabled_without_destructive_changes() -> None:
     settings = Settings(EMBEDDING_DIMENSION=64, QDRANT_COLLECTION_NAME="jura_reconcile")
     emb_service = EmbeddingService(settings=settings, model=_FakeEmbeddingModel(dim=64))
     qdrant_service = QdrantVectorStoreService(settings=settings, client=QdrantClient(":memory:"))
 
-    # Historical release rel-v0 + current release rel-v1 (old text) + another doc in rel-v1
-    c_v0 = LegalChunk(
-        chunk_id="chunk-v0",
-        instrument_id="inst-1",
-        provision_id="prov-1",
-        provision_version_id="ver-1",
-        source_document_id="doc-1",
-        corpus_release_id="rel-v0",
-        corpus_release_tag="v0",
-        unit_type="SECTION",
-        section_or_rule="Section 1",
-        page_start=1,
-        page_end=1,
-        legal_status="HISTORICAL",
-        chunk_index=0,
-        total_chunks_in_unit=1,
-        text="Old release text.",
-    )
     c_v1_old = LegalChunk(
         chunk_id="chunk-v1-old",
         instrument_id="inst-1",
@@ -578,47 +602,27 @@ def test_release_aware_reconciliation_only_on_authorized_verified_success() -> N
         total_chunks_in_unit=1,
         text="Initial v1 text.",
     )
-    c_v1_other_doc = LegalChunk(
-        chunk_id="chunk-v1-doc2",
-        instrument_id="inst-1",
-        provision_id="prov-2",
-        provision_version_id="ver-2",
-        source_document_id="doc-2",
-        corpus_release_id="rel-v1",
-        corpus_release_tag="v1",
-        unit_type="SECTION",
-        section_or_rule="Section 2",
-        page_start=1,
-        page_end=1,
-        legal_status="IN_FORCE",
-        chunk_index=0,
-        total_chunks_in_unit=1,
-        text="Other document in v1.",
-    )
-    ingest_chunks_to_qdrant([c_v0, c_v1_old, c_v1_other_doc], emb_service, qdrant_service)
+    reg_client = _InMemoryRegistrationClient()
+    ingest_chunks_to_qdrant([c_v1_old], emb_service, qdrant_service, registration_client=reg_client)
 
     c_v1_new = c_v1_old.model_copy(update={"chunk_id": "chunk-v1-new", "text": "Corrected v1 text."})
-
-    # Without explicit authorization, old point is NOT deleted
-    rep_no_auth = ingest_chunks_to_qdrant([c_v1_new], emb_service, qdrant_service)
-    assert rep_no_auth.reconciled_stale_points_deleted == 0
-    assert qdrant_service.count_points(filters={"corpus_release_id": "rel-v1", "document_id": "doc-1"}) == 2
-
-    # With explicit authorization on verified SUCCESS, ONLY obsolete point in (rel-v1, doc-1) is deleted
-    rep_auth = ingest_chunks_to_qdrant(
+    rep_disabled = ingest_chunks_to_qdrant(
         [c_v1_new],
         emb_service,
         qdrant_service,
         confirm_replace_release_document=True,
         replace_release_id="rel-v1",
         replace_document_id="doc-1",
+        registration_client=reg_client,
     )
-    assert rep_auth.status == "SUCCESS"
-    assert rep_auth.reconciled_stale_points_deleted == 1
+    assert rep_disabled.status == "FAILED"
+    assert rep_disabled.verification_passed is False
+    assert rep_disabled.reconciled_stale_points_deleted == 0
+    assert "temporarily disabled" in rep_disabled.verification_errors[0].lower()
+    # Original Qdrant point and PostgreSQL registration remain intact
     assert qdrant_service.count_points(filters={"corpus_release_id": "rel-v1", "document_id": "doc-1"}) == 1
-    # Historical rel-v0 and doc-2 in rel-v1 are preserved!
-    assert qdrant_service.count_points(filters={"corpus_release_id": "rel-v0", "document_id": "doc-1"}) == 1
-    assert qdrant_service.count_points(filters={"corpus_release_id": "rel-v1", "document_id": "doc-2"}) == 1
+    assert "chunk-v1-old" in reg_client.registered
+    assert "chunk-v1-new" not in reg_client.registered
 
 
 def test_embedding_revision_reproducibility_warning_and_mismatch() -> None:
@@ -665,7 +669,10 @@ def test_unparsed_preamble_never_inherits_single_provision_id(tmp_path: Path) ->
         corpus_release_tag="2026.01",
         legal_status="IN_FORCE",
     )
-    p3_rep, v_rep = ingest_pdf_to_qdrant(pdf_path, ctx_single, emb_service, qdrant_service)
+    reg_client = _InMemoryRegistrationClient()
+    p3_rep, v_rep = ingest_pdf_to_qdrant(
+        pdf_path, ctx_single, emb_service, qdrant_service, registration_client=reg_client
+    )
     assert p3_rep.chunks_count == 2
     preamble_chunk = next(c for c in p3_rep.chunks if c.unit_type == "UNPARSED")
     sec_chunk = next(c for c in p3_rep.chunks if c.unit_type == "SECTION")
@@ -701,92 +708,171 @@ def test_unparsed_preamble_never_inherits_single_provision_id(tmp_path: Path) ->
             ),
         },
     )
-    _, v_rep_explicit = ingest_pdf_to_qdrant(pdf_path, ctx_explicit, emb_service, qdrant_service)
+    _, v_rep_explicit = ingest_pdf_to_qdrant(
+        pdf_path, ctx_explicit, emb_service, qdrant_service, registration_client=reg_client
+    )
     assert v_rep_explicit.status == "SUCCESS"
     assert v_rep_explicit.valid_chunks_count == 2
     assert v_rep_explicit.rejected_chunks_count == 0
 
 
-def test_concurrent_replacement_lock_prevents_same_scope_race_and_releases_on_error() -> None:
-    settings = Settings(EMBEDDING_DIMENSION=64, QDRANT_COLLECTION_NAME="jura_lock_test")
+def test_replacement_lock_prevents_same_scope_race_and_releases_on_error() -> None:
+    with acquire_replacement_lock("rel-2026-01", "doc-1"):
+        with pytest.raises(Exception, match="Concurrent replacement already in progress"):
+            with acquire_replacement_lock("rel-2026-01", "doc-1"):
+                pass
+        # Different scope is unaffected
+        with acquire_replacement_lock("rel-2026-01", "doc-other"):
+            pass
+
+    # Error inside lock releases it cleanly
+    with pytest.raises(RuntimeError):
+        with acquire_replacement_lock("rel-2026-01", "doc-1"):
+            raise RuntimeError("boom")
+    assert ("rel-2026-01", "doc-1") not in _ACTIVE_REPLACEMENT_SCOPES
+
+
+def test_java_registration_client_http_and_retry_after_qdrant_failure() -> None:
+    settings = Settings(
+        JAVA_BACKEND_URL="http://java-backend.test",
+        INTERNAL_API_TOKEN="reg-secret",
+        EMBEDDING_DIMENSION=64,
+        QDRANT_COLLECTION_NAME="jura_option_a",
+    )
     emb_service = EmbeddingService(settings=settings, model=_FakeEmbeddingModel(dim=64))
-    qdrant_service = QdrantVectorStoreService(settings=settings, client=QdrantClient(":memory:"))
+    c1 = _sample_chunk(chunk_id="opt-a-1", text="First option A chunk.")
+    c2 = _sample_chunk(chunk_id="opt-a-2", text="Second option A chunk.")
 
-    c_scope1 = _sample_chunk(chunk_id="lock-c1", text="Scope 1 initial.")
-    c_scope2 = LegalChunk(
-        chunk_id="lock-c2",
-        instrument_id="inst-1",
-        provision_id="prov-2",
-        provision_version_id="ver-2",
-        source_document_id="doc-other",
-        corpus_release_id="rel-2026-01",
-        corpus_release_tag="2026.01",
-        unit_type="SECTION",
-        section_or_rule="Section 2",
-        page_start=1,
-        page_end=1,
-        legal_status="IN_FORCE",
-        chunk_index=0,
-        total_chunks_in_unit=1,
-        text="Scope 2 text.",
+    def make_client(handler):
+        return JavaChunkRegistrationClient(settings, transport=httpx.MockTransport(handler))
+
+    # 1. Registration failure (HTTP 500, timeout, connection error, release mismatch, partial response) prevents Qdrant upsert
+    mock_qdrant = MagicMock(spec=QdrantVectorStoreService)
+    mock_qdrant._settings = settings
+
+    rep_500 = ingest_chunks_to_qdrant(
+        [c1], emb_service, mock_qdrant,
+        registration_client=make_client(lambda req: httpx.Response(500, json={"error": "db down"})),
     )
-    ingest_chunks_to_qdrant([c_scope1, c_scope2], emb_service, qdrant_service)
+    assert rep_500.status == "FAILED"
+    assert rep_500.upserted_count == 0
+    mock_qdrant.upsert_points.assert_not_called()
 
-    # 1. Holding lock on (rel-2026-01, doc-cpa-2019-gazette) blocks second replacement on same scope
-    with acquire_replacement_lock("rel-2026-01", "doc-cpa-2019-gazette"):
-        c_scope1_new = _sample_chunk(chunk_id="lock-c1-new", text="Scope 1 replacement.")
-        blocked_rep = ingest_chunks_to_qdrant(
-            [c_scope1_new],
-            emb_service,
-            qdrant_service,
-            confirm_replace_release_document=True,
-            replace_release_id="rel-2026-01",
-            replace_document_id="doc-cpa-2019-gazette",
-        )
-        assert blocked_rep.status == "FAILED"
-        assert not blocked_rep.verification_passed
-        assert blocked_rep.reconciled_stale_points_deleted == 0
-        assert "Concurrent replacement already in progress" in blocked_rep.verification_errors[0]
-        # Original point in scope 1 was NOT deleted
-        assert qdrant_service.count_points(filters={"corpus_release_id": "rel-2026-01", "document_id": "doc-cpa-2019-gazette"}) == 1
+    def raise_timeout(req):
+        raise httpx.ReadTimeout("timeout", request=req)
 
-        # 2. Different scope (rel-2026-01, doc-other) is unaffected and succeeds
-        c_scope2_new = c_scope2.model_copy(update={"chunk_id": "lock-c2-new", "text": "Scope 2 replacement."})
-        other_rep = ingest_chunks_to_qdrant(
-            [c_scope2_new],
-            emb_service,
-            qdrant_service,
-            confirm_replace_release_document=True,
-            replace_release_id="rel-2026-01",
-            replace_document_id="doc-other",
-        )
-        assert other_rep.status == "SUCCESS"
-        assert other_rep.reconciled_stale_points_deleted == 1
-
-    # 3. Failure during ingestion while holding lock must release lock cleanly
-    failing_emb = EmbeddingService(
-        settings=settings,
-        model_loader=lambda m, r: (_ for _ in ()).throw(RuntimeError("boom")),
+    rep_to = ingest_chunks_to_qdrant(
+        [c1], emb_service, mock_qdrant, registration_client=make_client(raise_timeout)
     )
-    with pytest.raises(JuraServiceError):
-        ingest_chunks_to_qdrant(
-            [c_scope1],
-            failing_emb,
-            qdrant_service,
-            confirm_replace_release_document=True,
-            replace_release_id="rel-2026-01",
-            replace_document_id="doc-cpa-2019-gazette",
-        )
-    assert ("rel-2026-01", "doc-cpa-2019-gazette") not in _ACTIVE_REPLACEMENT_SCOPES
+    assert rep_to.status == "FAILED"
+    mock_qdrant.upsert_points.assert_not_called()
 
-    # Subsequent replacement on same scope succeeds because lock was released
-    ok_rep = ingest_chunks_to_qdrant(
-        [_sample_chunk(chunk_id="lock-c1-final", text="Scope 1 final.")],
+    def raise_conn(req):
+        raise httpx.ConnectError("refused", request=req)
+
+    rep_conn = ingest_chunks_to_qdrant(
+        [c1], emb_service, mock_qdrant, registration_client=make_client(raise_conn)
+    )
+    assert rep_conn.status == "FAILED"
+    mock_qdrant.upsert_points.assert_not_called()
+
+    # Release mismatch in Java response -> aborts Qdrant upsert
+    rep_rel_mm = ingest_chunks_to_qdrant(
+        [c1],
         emb_service,
-        qdrant_service,
-        confirm_replace_release_document=True,
-        replace_release_id="rel-2026-01",
-        replace_document_id="doc-cpa-2019-gazette",
+        mock_qdrant,
+        registration_client=make_client(
+            lambda req: httpx.Response(
+                200,
+                json={
+                    "corpusReleaseId": "WRONG-REL",
+                    "registeredChunkIds": ["opt-a-1"],
+                    "alreadyExistingChunkIds": [],
+                    "rejectedChunks": [],
+                    "allSucceeded": True,
+                },
+            )
+        ),
     )
-    assert ok_rep.status == "SUCCESS"
-    assert ok_rep.reconciled_stale_points_deleted == 1
+    assert rep_rel_mm.status == "FAILED"
+    mock_qdrant.upsert_points.assert_not_called()
+
+    # Partial registration / response ID mismatch -> aborts Qdrant upsert
+    rep_partial_reg = ingest_chunks_to_qdrant(
+        [c1, c2],
+        emb_service,
+        mock_qdrant,
+        registration_client=make_client(
+            lambda req: httpx.Response(
+                200,
+                json={
+                    "corpusReleaseId": "rel-2026-01",
+                    "registeredChunkIds": ["opt-a-1"],  # opt-a-2 missing!
+                    "alreadyExistingChunkIds": [],
+                    "rejectedChunks": [],
+                    "allSucceeded": True,
+                },
+            )
+        ),
+    )
+    assert rep_partial_reg.status == "FAILED"
+    mock_qdrant.upsert_points.assert_not_called()
+
+    # 2. Qdrant failure after successful PostgreSQL registration preserves PG & allows safe idempotent retry
+    reg_client = _InMemoryRegistrationClient()
+    failing_qdrant = MagicMock(spec=QdrantVectorStoreService)
+    failing_qdrant._settings = settings
+    failing_qdrant.upsert_points.side_effect = RuntimeError("Qdrant unavailable")
+
+    rep_q_fail = ingest_chunks_to_qdrant(
+        [c1, c2], emb_service, failing_qdrant, registration_client=reg_client
+    )
+    assert rep_q_fail.status == "FAILED"
+    assert rep_q_fail.postgresql_registered_count == 2
+    assert rep_q_fail.retry_vector_upsert_safe is True
+    assert set(rep_q_fail.failed_vector_chunk_ids) == {"opt-a-1", "opt-a-2"}
+    assert "opt-a-1" in reg_client.registered and "opt-a-2" in reg_client.registered
+
+    # Retry against healthy Qdrant -> Java reports alreadyExistingChunkIds, Qdrant upserts & verifies!
+    healthy_qdrant = QdrantVectorStoreService(settings=settings, client=QdrantClient(":memory:"))
+    rep_retry = ingest_chunks_to_qdrant(
+        [c1, c2], emb_service, healthy_qdrant, registration_client=reg_client
+    )
+    assert rep_retry.status == "SUCCESS"
+    assert rep_retry.postgresql_registered_count == 0
+    assert rep_retry.postgresql_already_existing_count == 2
+    assert rep_retry.verified_count == 2
+    assert rep_retry.verification_passed is True
+
+
+def test_registration_response_strict_accounting_rejects_anomalies() -> None:
+    settings = Settings(JAVA_BACKEND_URL="http://java-backend.test", EMBEDDING_DIMENSION=64)
+
+    def make_client(body):
+        return JavaChunkRegistrationClient(
+            settings, transport=httpx.MockTransport(lambda req: httpx.Response(200, json=body))
+        )
+
+    c1 = _sample_chunk(chunk_id="c1", text="Chunk 1")
+    c2 = _sample_chunk(chunk_id="c2", text="Chunk 2")
+    items = [(c1, "p1"), (c2, "p2")]
+
+    bad_bodies = [
+        # Unexpected ID
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": ["c1", "c2", "c-extra"], "alreadyExistingChunkIds": [], "rejectedChunks": [], "allSucceeded": True},
+        # Overlapping ID in both lists
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": ["c1", "c2"], "alreadyExistingChunkIds": ["c1"], "rejectedChunks": [], "allSucceeded": True},
+        # Duplicate within registeredChunkIds
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": ["c1", "c1", "c2"], "alreadyExistingChunkIds": [], "rejectedChunks": [], "allSucceeded": True},
+        # Duplicate within alreadyExistingChunkIds
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": ["c1"], "alreadyExistingChunkIds": ["c2", "c2"], "rejectedChunks": [], "allSucceeded": True},
+        # Missing submitted ID
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": ["c1"], "alreadyExistingChunkIds": [], "rejectedChunks": [], "allSucceeded": True},
+        # Malformed response structure
+        {"corpusReleaseId": "rel-2026-01", "registeredChunkIds": "c1", "alreadyExistingChunkIds": [], "rejectedChunks": [], "allSucceeded": True},
+    ]
+
+    for body in bad_bodies:
+        with pytest.raises(JuraServiceError) as exc:
+            make_client(body).register_chunks("rel-2026-01", items)
+        assert exc.value.error_code in {"REGISTRATION_INCOMPLETE", "REGISTRATION_MALFORMED_RESPONSE"}

@@ -20,10 +20,26 @@ public class RagResponseDto {
     @JsonProperty("query")
     private String query;
 
-    @JsonProperty("answer")
-    private String answer;
+    @JsonProperty("status")
+    private String status;
 
-    @JsonProperty("citations")
+    @JsonProperty("answer_summary")
+    private String answerSummary;
+
+    @JsonProperty("disclaimer")
+    private String disclaimer;
+
+    @JsonProperty("claims")
     @Builder.Default
-    private List<RagCitationDto> citations = new ArrayList<>();
+    private List<RagClaimDto> claims = new ArrayList<>();
+
+    @JsonProperty("uncertainty")
+    private RagUncertaintyDto uncertainty;
+
+    @JsonProperty("retrieval_metadata")
+    private RagRetrievalMetadataDto retrievalMetadata;
+
+    @JsonProperty("evidence")
+    @Builder.Default
+    private List<RagEvidenceDto> evidence = new ArrayList<>();
 }

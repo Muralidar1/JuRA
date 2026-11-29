@@ -1,0 +1,226 @@
+"""
+app/rag/rag_service.py
+
+Phase 5 Basic RAG orchestrator:
+  Question -> Query Validation -> Semantic Retrieval -> Context Builder
+  -> Configurable LLM Provider -> Backend Claim/Citation Validation -> BasicRagResponse
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+from app.config.settings import Settings
+from app.generation.llm_provider import LlmProvider, build_llm_provider
+from app.models.rag_contracts import (
+    BasicRagRequest,
+    BasicRagResponse,
+    RetrievalMetadata,
+    UncertaintyInfo,
+)
+from app.rag.prompt_builder import build_context_from_evidence, build_rag_prompts
+from app.retrieval.retriever import SemanticRetriever
+from app.utils.exceptions import JuraServiceError
+from app.validation.claim_validator import parse_and_validate_llm_output
+
+logger = logging.getLogger(__name__)
+
+
+class BasicRagService:
+    """Orchestrates the Phase 5 basic RAG pipeline with structured failure handling."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        retriever: SemanticRetriever,
+        llm_provider: Optional[LlmProvider] = None,
+    ) -> None:
+        self._settings = settings
+        self._retriever = retriever
+        self._llm_provider = llm_provider
+
+    def _get_llm_provider(self) -> LlmProvider:
+        if self._llm_provider is not None:
+            return self._llm_provider
+        self._llm_provider = build_llm_provider(self._settings)
+        return self._llm_provider
+
+    def answer_question(
+        self,
+        request: BasicRagRequest,
+        collection_name: Optional[str] = None,
+    ) -> BasicRagResponse:
+        """Execute the end-to-end Phase 5 basic RAG pipeline."""
+        cleaned_query = self._retriever.validate_query(request.query)
+        effective_top_k = request.top_k if request.top_k is not None else self._settings.RAG_TOP_K
+        effective_min_score = (
+            request.min_score if request.min_score is not None else self._settings.RAG_MIN_SCORE
+        )
+
+        # 1. Semantic retrieval (mandatory corpus_release_id + chunk hydration)
+        cleaned_release_id = self._retriever.validate_corpus_release_id(request.corpus_release_id)
+        evidence, unhydrated_chunk_ids, raw_hit_count = self._retriever.retrieve(
+            query=cleaned_query,
+            corpus_release_id=cleaned_release_id,
+            top_k=effective_top_k,
+            min_score=effective_min_score,
+            filters=request.filters,
+            collection_name=collection_name,
+        )
+
+        # 2. Handle no hydrated evidence without calling LLM
+        if not evidence:
+            missing_reasons = (
+                [
+                    f"Retrieved {len(unhydrated_chunk_ids)} chunk(s) could not be hydrated from authoritative storage: {unhydrated_chunk_ids}"
+                ]
+                if unhydrated_chunk_ids
+                else ["No matching legal provisions met the retrieval relevance threshold."]
+            )
+            return BasicRagResponse(
+                query=cleaned_query,
+                status="INSUFFICIENT_EVIDENCE",
+                answer_summary=(
+                    "No sufficiently grounded and hydrated legal evidence was available for this query. "
+                    "Unable to generate a grounded summary."
+                ),
+                claims=[],
+                uncertainty=UncertaintyInfo(
+                    insufficient_evidence=True,
+                    missing_information=missing_reasons,
+                    notes=["Abstained before LLM generation because no hydrated evidence was available."],
+                ),
+                retrieval_metadata=RetrievalMetadata(
+                    top_k=effective_top_k,
+                    min_score=effective_min_score,
+                    retrieved_count=raw_hit_count,
+                    filtered_count=len(unhydrated_chunk_ids),
+                    unhydrated_chunk_ids=unhydrated_chunk_ids,
+                    corpus_release_id=cleaned_release_id,
+                ),
+                evidence=[],
+            )
+
+        # 3. Build token-budgeted context
+        built_context = build_context_from_evidence(
+            evidence=evidence,
+            token_budget=self._settings.RAG_CONTEXT_TOKEN_BUDGET,
+        )
+
+        if not built_context.included_chunks:
+            return BasicRagResponse(
+                query=cleaned_query,
+                status="FAILED",
+                answer_summary=(
+                    "Retrieved evidence exceeded the configured context token budget; "
+                    "no chunks could fit into the prompt context."
+                ),
+                claims=[],
+                uncertainty=UncertaintyInfo(
+                    insufficient_evidence=True,
+                    missing_information=["Context token budget too small for retrieved evidence."],
+                    notes=["Context overflow prevented LLM generation."],
+                ),
+                retrieval_metadata=RetrievalMetadata(
+                    top_k=effective_top_k,
+                    min_score=effective_min_score,
+                    retrieved_count=raw_hit_count,
+                    filtered_count=len(evidence) + len(unhydrated_chunk_ids),
+                    context_chunk_ids=[],
+                    excluded_for_budget_ids=built_context.excluded_for_budget_ids,
+                    unhydrated_chunk_ids=unhydrated_chunk_ids,
+                    estimated_context_tokens=0,
+                    context_overflow=True,
+                    corpus_release_id=cleaned_release_id,
+                ),
+                evidence=evidence,
+            )
+
+        # 4. Call configurable LLM provider & validate citations
+        provider = self._get_llm_provider()
+        system_prompt, user_prompt = build_rag_prompts(cleaned_query, built_context)
+
+        try:
+            raw_llm_output = provider.generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                timeout_seconds=self._settings.REQUEST_TIMEOUT_SECONDS,
+            )
+            validated = parse_and_validate_llm_output(
+                raw_text=raw_llm_output,
+                allowed_evidence_ids=built_context.included_chunk_ids,
+            )
+        except JuraServiceError as exc:
+            logger.warning("RAG generation/validation failed [%s]: %s", exc.error_code, exc.message)
+            return BasicRagResponse(
+                query=cleaned_query,
+                status="FAILED",
+                answer_summary=f"RAG generation failed ({exc.error_code}): {exc.message}",
+                claims=[],
+                uncertainty=UncertaintyInfo(
+                    insufficient_evidence=True,
+                    missing_information=[exc.message],
+                    notes=[f"Error code: {exc.error_code}"],
+                ),
+                retrieval_metadata=RetrievalMetadata(
+                    top_k=effective_top_k,
+                    min_score=effective_min_score,
+                    retrieved_count=raw_hit_count,
+                    filtered_count=len(evidence) + len(unhydrated_chunk_ids),
+                    context_chunk_ids=built_context.included_chunk_ids,
+                    excluded_for_budget_ids=built_context.excluded_for_budget_ids,
+                    unhydrated_chunk_ids=unhydrated_chunk_ids,
+                    estimated_context_tokens=built_context.estimated_tokens,
+                    context_overflow=built_context.context_overflow,
+                    provider=provider.provider_name,
+                    model_name=provider.model_name,
+                    corpus_release_id=cleaned_release_id,
+                ),
+                evidence=built_context.included_chunks,
+            )
+
+        if unhydrated_chunk_ids:
+            validated.uncertainty.missing_information.append(
+                f"Excluded {len(unhydrated_chunk_ids)} unhydrated chunk(s): {unhydrated_chunk_ids}"
+            )
+            validated.uncertainty.notes.append(
+                "Partial hydration: some retrieved chunks lacked authoritative text and were excluded."
+            )
+
+        if validated.uncertainty.insufficient_evidence and not any(
+            c.evidence_ids for c in validated.claims
+        ):
+            final_status = "INSUFFICIENT_EVIDENCE"
+        elif (
+            validated.uncertainty.insufficient_evidence
+            or validated.uncertainty.rejected_evidence_ids
+            or built_context.context_overflow
+            or bool(unhydrated_chunk_ids)
+        ):
+            final_status = "PARTIAL_EVIDENCE"
+        else:
+            final_status = "ANSWERED"
+
+        return BasicRagResponse(
+            query=cleaned_query,
+            status=final_status,
+            answer_summary=validated.answer_summary,
+            claims=validated.claims,
+            uncertainty=validated.uncertainty,
+            retrieval_metadata=RetrievalMetadata(
+                top_k=effective_top_k,
+                min_score=effective_min_score,
+                retrieved_count=raw_hit_count,
+                filtered_count=len(evidence) + len(unhydrated_chunk_ids),
+                context_chunk_ids=built_context.included_chunk_ids,
+                excluded_for_budget_ids=built_context.excluded_for_budget_ids,
+                unhydrated_chunk_ids=unhydrated_chunk_ids,
+                estimated_context_tokens=built_context.estimated_tokens,
+                context_overflow=built_context.context_overflow,
+                provider=provider.provider_name,
+                model_name=provider.model_name,
+                corpus_release_id=cleaned_release_id,
+            ),
+            evidence=built_context.included_chunks,
+        )

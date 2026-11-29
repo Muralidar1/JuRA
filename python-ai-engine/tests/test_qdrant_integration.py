@@ -24,6 +24,7 @@ import pytest
 from app.chunking.legal_chunker import LegalChunk
 from app.config.settings import Settings
 from app.embeddings.embedding_service import EmbeddingService
+from app.ingestion.chunk_registration_client import ChunkRegistrationBatchResult
 from app.ingestion.vector_ingestion_service import ingest_chunks_to_qdrant
 from app.utils.exceptions import ConfigurationError
 from app.vectorstore.qdrant_service import QdrantVectorStoreService, compute_qdrant_point_id
@@ -115,14 +116,28 @@ def test_qdrant_live_collection_upsert_search_filter_and_mismatch() -> None:
         text="Jurisdiction of the District Forum under the 1986 Act.",
     )
 
+    class _StubRegistrationClient:
+        def register_chunks(self, corpus_release_id, chunks_with_point_ids, batch_size=32):
+            return ChunkRegistrationBatchResult(
+                corpus_release_id=corpus_release_id,
+                registered_chunk_ids=[c.chunk_id for c, _ in chunks_with_point_ids],
+                all_succeeded=True,
+            )
+
+    reg_client = _StubRegistrationClient()
+
     try:
-        report1 = ingest_chunks_to_qdrant([chunk_a, chunk_b], emb_service, qdrant_service)
+        report1 = ingest_chunks_to_qdrant(
+            [chunk_a, chunk_b], emb_service, qdrant_service, registration_client=reg_client
+        )
         assert report1.status == "SUCCESS"
         assert report1.verification_passed
         assert report1.verified_count == 2
 
         # Re-upsert should not duplicate points
-        report2 = ingest_chunks_to_qdrant([chunk_a, chunk_b], emb_service, qdrant_service)
+        report2 = ingest_chunks_to_qdrant(
+            [chunk_a, chunk_b], emb_service, qdrant_service, registration_client=reg_client
+        )
         assert report2.verified_count == 2
 
         # Point retrieval

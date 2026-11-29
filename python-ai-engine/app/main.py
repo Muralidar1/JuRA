@@ -15,9 +15,12 @@ from typing import AsyncIterator, Optional
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.rag import router as rag_router
 from app.config.logging import configure_logging
 from app.config.settings import Settings, settings as default_settings
 from app.embeddings.embedding_service import EmbeddingService
+from app.rag.rag_service import BasicRagService
+from app.retrieval.retriever import JavaChunkHydrationResolver, SemanticRetriever
 from app.services.health_service import HealthService
 from app.utils.exceptions import register_exception_handlers
 from app.vectorstore.qdrant_service import QdrantVectorStoreService
@@ -32,10 +35,6 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging(app_settings.LOG_LEVEL)
-        app.state.settings = app_settings
-        app.state.health_service = HealthService(app_settings)
-        app.state.embedding_service = EmbeddingService(app_settings)
-        app.state.qdrant_service = QdrantVectorStoreService(app_settings)
         logger.info(
             "Starting %s v%s (env=%s)",
             app_settings.APP_NAME,
@@ -59,9 +58,20 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     application.state.health_service = HealthService(app_settings)
     application.state.embedding_service = EmbeddingService(app_settings)
     application.state.qdrant_service = QdrantVectorStoreService(app_settings)
+    application.state.chunk_hydration_resolver = JavaChunkHydrationResolver(app_settings)
+    application.state.semantic_retriever = SemanticRetriever(
+        app_settings,
+        application.state.embedding_service,
+        application.state.qdrant_service,
+        text_resolver=application.state.chunk_hydration_resolver,
+    )
+    application.state.rag_service = BasicRagService(
+        app_settings, application.state.semantic_retriever
+    )
 
     register_exception_handlers(application)
     application.include_router(health_router)
+    application.include_router(rag_router)
 
     return application
 

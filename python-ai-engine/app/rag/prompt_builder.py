@@ -1,0 +1,126 @@
+"""
+app/rag/prompt_builder.py
+
+Phase 5 context builder and grounded legal research prompt constructor:
+- Deduplicates retrieved chunks by chunk_id
+- Preserves chunk_id, source document_id, provision_id, provision_version_id,
+  section_number, and page_start/page_end
+- Enforces configurable token budget and reports context overflow cleanly
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Sequence
+
+from app.models.rag_contracts import BuiltContext, RetrievedChunkEvidence
+
+SYSTEM_PROMPT = """You are JuRA, a legal research assistant. You are NOT a lawyer and do NOT provide legal advice.
+
+Strict grounding rules:
+1. Answer ONLY using the supplied [EVIDENCE] blocks below.
+2. Do NOT invent legal provisions, section numbers, cases, dates, or citations.
+3. Clearly distinguish facts directly supported by the supplied evidence from missing or unverified information.
+4. If the supplied evidence is insufficient to answer the question, set "insufficient_evidence": true and explain what is missing.
+5. Do NOT present your output as legal advice.
+
+Return a single valid JSON object with this exact schema:
+{
+  "answer_summary": "Concise evidence-grounded summary.",
+  "claims": [
+    {
+      "statement": "A specific legal research statement supported by the evidence.",
+      "evidence_ids": ["exact chunk_id values from the supplied EVIDENCE blocks"]
+    }
+  ],
+  "missing_information": ["Any gaps or unanswered parts of the question"],
+  "insufficient_evidence": false
+}
+"""
+
+
+def estimate_tokens(text: str) -> int:
+    """Deterministic lightweight token estimator (~4 chars per token)."""
+    if not text:
+        return 0
+    return max(1, math.ceil(len(text) / 4))
+
+
+def _format_evidence_block(item: RetrievedChunkEvidence) -> str:
+    if not item.text_resolved or not item.text or not item.text.strip():
+        raise ValueError(
+            f"Refusing to include unhydrated chunk '{item.chunk_id}' in LLM prompt context"
+        )
+    page_info = (
+        f"{item.page_start}-{item.page_end}"
+        if item.page_start is not None and item.page_end is not None
+        else str(item.page_start or "unknown")
+    )
+    header = (
+        f"[EVIDENCE chunk_id={item.chunk_id} | source={item.document_id or 'unknown'} | "
+        f"provision={item.provision_id or 'unknown'} | "
+        f"provision_version={item.provision_version_id or 'unknown'} | "
+        f"section={item.section_number or 'unknown'} | pages={page_info} | "
+        f"status={item.legal_status or 'UNKNOWN'}]"
+    )
+    return f"{header}\n{item.text.strip()}"
+
+
+def build_context_from_evidence(
+    evidence: Sequence[RetrievedChunkEvidence],
+    token_budget: int,
+) -> BuiltContext:
+    """
+    Deduplicate chunks, preserve provenance headers, and enforce `token_budget`.
+    """
+    if token_budget <= 0:
+        raise ValueError("token_budget must be positive")
+
+    seen_ids: set[str] = set()
+    included: list[RetrievedChunkEvidence] = []
+    included_ids: list[str] = []
+    excluded_ids: list[str] = []
+    duplicate_skipped_ids: list[str] = []
+    blocks: list[str] = []
+    used_tokens = 0
+    overflow = False
+
+    for item in evidence:
+        if item.chunk_id in seen_ids:
+            duplicate_skipped_ids.append(item.chunk_id)
+            continue
+        seen_ids.add(item.chunk_id)
+
+        block = _format_evidence_block(item)
+        block_tokens = estimate_tokens(block)
+
+        if used_tokens + block_tokens > token_budget:
+            overflow = True
+            excluded_ids.append(item.chunk_id)
+            continue
+
+        blocks.append(block)
+        included.append(item)
+        included_ids.append(item.chunk_id)
+        used_tokens += block_tokens
+
+    return BuiltContext(
+        context_text="\n\n".join(blocks),
+        included_chunks=included,
+        included_chunk_ids=included_ids,
+        excluded_for_budget_ids=excluded_ids,
+        duplicate_skipped_ids=duplicate_skipped_ids,
+        estimated_tokens=used_tokens,
+        token_budget=token_budget,
+        context_overflow=overflow,
+    )
+
+
+def build_rag_prompts(query: str, built_context: BuiltContext) -> tuple[str, str]:
+    """Return (system_prompt, user_prompt) for the LLM provider."""
+    user_prompt = (
+        f"Research Question:\n{query.strip()}\n\n"
+        f"Supplied Legal Evidence:\n{built_context.context_text}\n\n"
+        "Respond strictly in JSON matching the required schema."
+    )
+    return SYSTEM_PROMPT, user_prompt
