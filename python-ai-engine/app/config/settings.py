@@ -1,90 +1,142 @@
 """
 app/config/settings.py
 
-Central place for all settings (paths, Qdrant connection, embedding model).
-
-Why this file exists:
-Every other module (pdf_loader, chunker, qdrant_service, embedding_service,
-etc.) needs shared settings. Instead of hardcoding "localhost:6333" or a
-folder path in five different files, we read it once here and import
-`settings` everywhere else.
-
-If you move to a different server, or switch embedding models later,
-you change ONE file (or just the .env values) instead of hunting through
-code scattered across the whole project.
+Validated configuration management for the JuRA Python AI Engine.
+Loads environment variables (via .env if python-dotenv is installed) and
+validates all required settings without hardcoding secrets.
 """
+
+from __future__ import annotations
 
 import os
 from pathlib import Path
-from dotenv import load_dotenv
+from typing import Literal, Optional
+from urllib.parse import urlparse
 
-# load_dotenv() reads the .env file in the project root and injects its
-# key=value pairs into the environment, so os.getenv() below can see them.
-# Without this line, .env would just sit there completely unused.
-load_dotenv()
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 
-class Settings:
-    # -------------------------------------------------------------
-    # PATHS
-    # -------------------------------------------------------------
+_DEFAULT_BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
+AllowedLlmProvider = Literal["gemini", "openai", "anthropic", "ollama", "none"]
 
-    # Path(__file__) = path to THIS file (settings.py)
-    # .resolve()     = turn it into a full absolute path (not relative)
-    # .parent.parent.parent = go up three levels:
-    #     app/config/settings.py -> app/config/ -> app/ -> python-ai-engine/
-    # This gives us the project root no matter where the script is run from.
-    BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
 
-    LEGAL_DATA_DIR: Path = BASE_DIR / "legal-data"
-    CONSTITUTION_DIR: Path = LEGAL_DATA_DIR / "constitution"
-    CURRENT_LAWS_DIR: Path = LEGAL_DATA_DIR / "current-laws"
-    HISTORICAL_LAWS_DIR: Path = LEGAL_DATA_DIR / "historical-laws"
+class Settings(BaseModel):
+    """Application settings loaded from environment variables."""
 
-    # -------------------------------------------------------------
-    # QDRANT CONNECTION
-    # -------------------------------------------------------------
+    # Service metadata
+    APP_NAME: str = Field(default="JuRA AI / RAG Engine")
+    APP_VERSION: str = Field(default="2.0.0")
+    ENVIRONMENT: str = Field(default="development")
+    LOG_LEVEL: str = Field(default="INFO")
 
-    # os.getenv("KEY", "default") reads an environment variable.
-    # If it's not set (e.g. you forgot to add it to .env), it falls back
-    # to the default value instead of crashing. Good for local dev.
-    QDRANT_HOST: str = os.getenv("QDRANT_HOST", "localhost")
-    QDRANT_PORT: int = int(os.getenv("QDRANT_PORT", "6333"))
+    # Paths (preserved for existing ingestion/legal-data modules)
+    BASE_DIR: Path = Field(default=_DEFAULT_BASE_DIR)
+    LEGAL_DATA_DIR: Path = Field(default=_DEFAULT_BASE_DIR / "legal-data")
+    CONSTITUTION_DIR: Path = Field(default=_DEFAULT_BASE_DIR / "legal-data" / "constitution")
+    CURRENT_LAWS_DIR: Path = Field(default=_DEFAULT_BASE_DIR / "legal-data" / "current-laws")
+    HISTORICAL_LAWS_DIR: Path = Field(default=_DEFAULT_BASE_DIR / "legal-data" / "historical-laws")
 
-    # Every Qdrant "collection" is like a table. Naming it explicitly here
-    # means ingest_documents.py and search_documents.py always agree on
-    # which collection to write to / read from.
-    QDRANT_COLLECTION_NAME: str = os.getenv("QDRANT_COLLECTION_NAME", "jura_legal_chunks")
+    # PostgreSQL connection
+    DATABASE_URL: Optional[str] = Field(default=None)
+    POSTGRES_HOST: str = Field(default="localhost")
+    POSTGRES_PORT: int = Field(default=5432, ge=1, le=65535)
+    POSTGRES_DB: str = Field(default="jura_db")
 
-    # -------------------------------------------------------------
-    # EMBEDDING MODEL
-    # -------------------------------------------------------------
+    # Qdrant connection
+    QDRANT_HOST: str = Field(default="localhost")
+    QDRANT_PORT: int = Field(default=6333, ge=1, le=65535)
+    QDRANT_URL: Optional[str] = Field(default=None)
+    QDRANT_COLLECTION_NAME: str = Field(default="jura_legal_chunks")
 
-    # IMPORTANT: whatever model we choose here must be used for BOTH
-    # ingestion and querying. If they ever differ, similarity search
-    # breaks silently -- the vectors won't be comparable to each other.
-    EMBEDDING_MODEL_NAME: str = os.getenv(
-        "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
+    # Embedding configuration
+    EMBEDDING_MODEL_NAME: str = Field(default="sentence-transformers/all-MiniLM-L6-v2")
+    EMBEDDING_DIMENSION: int = Field(default=384, gt=0)
+
+    # Chunking
+    MAX_CHUNK_CHARS: int = Field(default=1500, gt=0)
+
+    # LLM configuration (never hardcode API keys)
+    LLM_PROVIDER: AllowedLlmProvider = Field(default="none")
+    LLM_API_KEY: Optional[str] = Field(default=None, repr=False)
+
+    # Timeouts
+    REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
+    DEPENDENCY_CHECK_TIMEOUT_SECONDS: float = Field(default=2.0, gt=0)
+
+    @field_validator("LOG_LEVEL")
+    @classmethod
+    def validate_log_level(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        allowed = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+        if normalized not in allowed:
+            raise ValueError(f"LOG_LEVEL must be one of {sorted(allowed)}, got '{value}'")
+        return normalized
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or value == "":
+            return None
+        parsed = urlparse(value)
+        if not parsed.scheme.startswith("postgres") or not parsed.hostname:
+            raise ValueError("DATABASE_URL must be a valid PostgreSQL connection URL")
+        return value
+
+    @model_validator(mode="after")
+    def validate_llm_key_when_remote_provider(self) -> "Settings":
+        if self.LLM_PROVIDER in {"gemini", "openai", "anthropic"} and not self.LLM_API_KEY:
+            raise ValueError(
+                f"LLM_API_KEY must be set when LLM_PROVIDER is '{self.LLM_PROVIDER}'"
+            )
+        return self
+
+    def postgres_endpoint(self) -> tuple[str, int]:
+        """Resolve PostgreSQL host and port from DATABASE_URL or POSTGRES_* vars."""
+        if self.DATABASE_URL:
+            parsed = urlparse(self.DATABASE_URL)
+            return parsed.hostname or self.POSTGRES_HOST, parsed.port or 5432
+        return self.POSTGRES_HOST, self.POSTGRES_PORT
+
+    def qdrant_base_url(self) -> str:
+        """Resolve the Qdrant HTTP base URL."""
+        if self.QDRANT_URL:
+            return self.QDRANT_URL.rstrip("/")
+        return f"http://{self.QDRANT_HOST}:{self.QDRANT_PORT}"
+
+
+def load_settings() -> Settings:
+    """Build and validate Settings from current environment variables."""
+    return Settings(
+        APP_NAME=os.getenv("APP_NAME", "JuRA AI / RAG Engine"),
+        APP_VERSION=os.getenv("APP_VERSION", "2.0.0"),
+        ENVIRONMENT=os.getenv("ENVIRONMENT", "development"),
+        LOG_LEVEL=os.getenv("LOG_LEVEL", "INFO"),
+        DATABASE_URL=os.getenv("DATABASE_URL") or None,
+        POSTGRES_HOST=os.getenv("POSTGRES_HOST", "localhost"),
+        POSTGRES_PORT=int(os.getenv("POSTGRES_PORT", "5432")),
+        POSTGRES_DB=os.getenv("POSTGRES_DB", "jura_db"),
+        QDRANT_HOST=os.getenv("QDRANT_HOST", "localhost"),
+        QDRANT_PORT=int(os.getenv("QDRANT_PORT", "6333")),
+        QDRANT_URL=os.getenv("QDRANT_URL") or None,
+        QDRANT_COLLECTION_NAME=os.getenv("QDRANT_COLLECTION_NAME", "jura_legal_chunks"),
+        EMBEDDING_MODEL_NAME=os.getenv(
+            "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
+        ),
+        EMBEDDING_DIMENSION=int(os.getenv("EMBEDDING_DIMENSION", "384")),
+        MAX_CHUNK_CHARS=int(os.getenv("MAX_CHUNK_CHARS", "1500")),
+        LLM_PROVIDER=os.getenv("LLM_PROVIDER", "none").lower(),
+        LLM_API_KEY=os.getenv("LLM_API_KEY") or None,
+        REQUEST_TIMEOUT_SECONDS=float(os.getenv("REQUEST_TIMEOUT_SECONDS", "30.0")),
+        DEPENDENCY_CHECK_TIMEOUT_SECONDS=float(
+            os.getenv("DEPENDENCY_CHECK_TIMEOUT_SECONDS", "2.0")
+        ),
     )
 
-    # This must match the output dimension of the model above.
-    # all-MiniLM-L6-v2 outputs 384-dimensional vectors.
-    # If we switch models later, this number MUST be updated too, or
-    # Qdrant will reject the vectors (wrong shape) at insert time.
-    EMBEDDING_DIMENSION: int = int(os.getenv("EMBEDDING_DIMENSION", "384"))
 
-    # -------------------------------------------------------------
-    # CHUNKING
-    # -------------------------------------------------------------
-
-    # Fallback max characters per chunk, used ONLY when a section/article
-    # is too large to be one chunk (structure-first, size-limit-as-fallback,
-    # per Step 5 of the original plan).
-    MAX_CHUNK_CHARS: int = int(os.getenv("MAX_CHUNK_CHARS", "1500"))
-
-
-# We create ONE instance of Settings and import THIS everywhere, instead
-# of importing the class and instantiating it fresh in every file.
-# This is a lightweight singleton pattern -- one shared settings object
-# for the whole project.
-settings = Settings()
+settings: Settings = load_settings()
