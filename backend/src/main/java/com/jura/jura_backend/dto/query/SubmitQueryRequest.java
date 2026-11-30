@@ -1,5 +1,7 @@
 package com.jura.jura_backend.dto.query;
 
+import com.jura.jura_backend.entity.enums.DateRole;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -11,6 +13,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -37,4 +41,15 @@ public class SubmitQueryRequest {
     private String documentType;
 
     private String legalStatus;
+
+    private Map<DateRole, LocalDate> dateFacts;
+
+    private DateRole preferredDateRole;
+
+    private String proceedingType;
+
+    private String jurisdiction;
+
+    @AssertTrue(message = "applyTemporalFiltering cannot be false; temporal evaluation is mandatory for legal queries")
+    private Boolean applyTemporalFiltering;
 }

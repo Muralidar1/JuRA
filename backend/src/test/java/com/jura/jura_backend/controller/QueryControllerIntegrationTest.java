@@ -19,6 +19,7 @@ import com.jura.jura_backend.entity.ReleaseProvision;
 import com.jura.jura_backend.entity.SourceDocument;
 import com.jura.jura_backend.entity.User;
 import com.jura.jura_backend.entity.enums.CorpusReleaseStatus;
+import com.jura.jura_backend.entity.enums.DateRole;
 import com.jura.jura_backend.entity.enums.DocumentType;
 import com.jura.jura_backend.entity.enums.InstrumentType;
 import com.jura.jura_backend.entity.enums.LegalStatus;
@@ -36,6 +37,7 @@ import com.jura.jura_backend.repository.SourceDocumentRepository;
 import com.jura.jura_backend.repository.UserRepository;
 import com.jura.jura_backend.security.JwtService;
 import com.jura.jura_backend.service.CorpusReleaseService;
+import com.jura.jura_backend.temporal.TemporalRuleEngine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,12 +52,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -165,6 +170,8 @@ class QueryControllerIntegrationTest {
                 .sourceDocument(doc)
                 .versionNumber(1)
                 .contentText("Section 34 text")
+                .validFrom(LocalDate.of(2020, 7, 20))
+                .isOpenEnded(true)
                 .legalStatus(LegalStatus.IN_FORCE)
                 .verificationStatus(VerificationStatus.VERIFIED)
                 .build());
@@ -215,6 +222,7 @@ class QueryControllerIntegrationTest {
 
         SubmitQueryRequest req = SubmitQueryRequest.builder()
                 .query("What is the jurisdiction under Section 34?")
+                .dateFacts(Map.of(DateRole.QUERY_REFERENCE_DATE, LocalDate.of(2024, 1, 1)))
                 .build();
 
         MvcResult res = mockMvc.perform(post("/api/queries")
@@ -225,6 +233,8 @@ class QueryControllerIntegrationTest {
                 .andExpect(jsonPath("$.status").value("ANSWERED"))
                 .andExpect(jsonPath("$.corpusReleaseId").value(releaseId.toString()))
                 .andExpect(jsonPath("$.response.claims[0].evidence_ids[0]").value("chunk-1"))
+                .andExpect(jsonPath("$.temporalAuditTrace.warnings[0]").value(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING))
+                .andExpect(jsonPath("$.temporalAuditTrace.dateFactsConsidered[0].independentlyVerified").value(false))
                 .andReturn();
 
         UUID queryId = UUID.fromString(objectMapper.readTree(res.getResponse().getContentAsString()).get("queryId").asText());
@@ -233,11 +243,14 @@ class QueryControllerIntegrationTest {
         assertNotNull(stored.getProcessingStartedAt());
         assertNotNull(stored.getCompletedAt());
         assertNotNull(stored.getFinalResponse());
+        assertNotNull(stored.getTemporalAuditTrace());
+        assertTrue(stored.getTemporalAuditTrace().toString().contains(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING));
 
-        // Owner can fetch query; other user receives 403
+        // Owner can fetch query (and retrieve persisted temporal warning); other user receives 403
         mockMvc.perform(get("/api/queries/" + queryId).header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.queryId").value(queryId.toString()));
+                .andExpect(jsonPath("$.queryId").value(queryId.toString()))
+                .andExpect(jsonPath("$.temporalAuditTrace.warnings[0]").value(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING));
 
         mockMvc.perform(get("/api/queries/" + queryId).header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isForbidden());
@@ -259,7 +272,7 @@ class QueryControllerIntegrationTest {
         mockMvc.perform(post("/api/queries")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"Unknown topic\"}"))
+                        .content("{\"query\":\"Unknown topic\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INSUFFICIENT_EVIDENCE"));
 
@@ -270,7 +283,7 @@ class QueryControllerIntegrationTest {
         mockMvc.perform(post("/api/queries")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"Unavailable test\"}"))
+                        .content("{\"query\":\"Unavailable test\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                 .andExpect(status().isServiceUnavailable());
 
         // Timeout (504) -> FAILED persisted
@@ -280,7 +293,7 @@ class QueryControllerIntegrationTest {
         mockMvc.perform(post("/api/queries")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"Timeout test\"}"))
+                        .content("{\"query\":\"Timeout test\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                 .andExpect(status().isGatewayTimeout());
 
         // Invalid response / failed LLM (502) -> FAILED persisted
@@ -290,7 +303,7 @@ class QueryControllerIntegrationTest {
         mockMvc.perform(post("/api/queries")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"Invalid response test\"}"))
+                        .content("{\"query\":\"Invalid response test\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                 .andExpect(status().isBadGateway());
 
         List<LegalQuery> history = legalQueryRepository.findAllByUserEmailOrderByCreatedAtDesc("p6usera@jura.law");
@@ -320,7 +333,7 @@ class QueryControllerIntegrationTest {
         mockMvc.perform(post("/api/queries")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"Scope test\"}"))
+                        .content("{\"query\":\"Scope test\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                 .andExpect(status().isBadGateway());
 
         List<LegalQuery> history = legalQueryRepository.findAllByUserEmailOrderByCreatedAtDesc("p6usera@jura.law");
@@ -344,12 +357,56 @@ class QueryControllerIntegrationTest {
             mockMvc.perform(post("/api/queries")
                             .header("Authorization", "Bearer " + tokenA)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"query\":\"Extended status " + pyStatus + "\"}"))
+                            .content("{\"query\":\"Extended status " + pyStatus + "\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value(expectedJavaStatus));
         }
 
         List<LegalQuery> history = legalQueryRepository.findAllByUserEmailOrderByCreatedAtDesc("p6usera@jura.law");
         assertEquals(5, history.size());
+    }
+
+    @Test
+    void shouldEnforceMandatoryTemporalEvaluationAndRejectBypass() throws Exception {
+        // 1. Field omitted & no date facts -> NEEDS_FACTS
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What applies?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NEEDS_FACTS"))
+                .andExpect(jsonPath("$.errorCode").value("TEMPORAL_NEEDS_FACTS"));
+
+        // 2. Field explicitly false -> 400 Bad Request
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What applies?\",\"applyTemporalFiltering\":false}"))
+                .andExpect(status().isBadRequest());
+
+        // 3. Field explicitly true with empty dateFacts -> NEEDS_FACTS
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What applies?\",\"applyTemporalFiltering\":true,\"dateFacts\":{}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NEEDS_FACTS"));
+
+        // 4. Missing preferredDateRole when multiple distinct dates exist -> NEEDS_FACTS
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What applies?\",\"dateFacts\":{\"TRANSACTION_DATE\":\"2020-01-01\",\"FILING_DATE\":\"2021-01-01\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NEEDS_FACTS"));
+
+        // 5. Bypass attempt while supplying other request fields -> 400 Bad Request
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"What applies?\",\"applyTemporalFiltering\":false,\"topK\":10,\"documentType\":\"STATUTE_PDF\",\"legalStatus\":\"IN_FORCE\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(pythonRagClient);
     }
 }

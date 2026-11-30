@@ -2,6 +2,7 @@ package com.jura.jura_backend.dto.query;
 
 import com.jura.jura_backend.dto.rag.RagResponseDto;
 import com.jura.jura_backend.entity.enums.QueryStatus;
+import com.jura.jura_backend.temporal.TemporalAuditTrace;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,6 +24,7 @@ public class LegalQueryResponse {
     private String originalQuery;
     private QueryStatus status;
     private RagResponseDto response;
+    private TemporalAuditTrace temporalAuditTrace;
     private String errorCode;
     private String errorMessage;
     private Instant createdAt;

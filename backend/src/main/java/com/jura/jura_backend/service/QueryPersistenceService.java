@@ -21,6 +21,7 @@ import com.jura.jura_backend.repository.CorpusReleaseRepository;
 import com.jura.jura_backend.repository.LegalQueryRepository;
 import com.jura.jura_backend.repository.ReleaseProvisionRepository;
 import com.jura.jura_backend.repository.UserRepository;
+import com.jura.jura_backend.temporal.TemporalAuditTrace;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -101,6 +102,44 @@ public class QueryPersistenceService {
         entity.setProcessingStartedAt(now);
         entity.setUpdatedAt(now);
         legalQueryRepository.save(entity);
+    }
+
+    @Transactional
+    public void saveTemporalAuditTrace(UUID queryId, TemporalAuditTrace trace) {
+        if (trace == null) {
+            return;
+        }
+        LegalQuery entity = legalQueryRepository.findById(queryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Query not found: " + queryId));
+        entity.setTemporalAuditTrace(objectMapper.valueToTree(trace));
+        entity.setUpdatedAt(Instant.now());
+        legalQueryRepository.save(entity);
+    }
+
+    @Transactional
+    public LegalQueryResponse completeWithTemporalOutcome(
+            UUID queryId,
+            QueryStatus terminalStatus,
+            String errorCode,
+            String errorMessage,
+            TemporalAuditTrace trace
+    ) {
+        LegalQuery entity = legalQueryRepository.findById(queryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Query not found: " + queryId));
+        if (entity.getStatus() != QueryStatus.PROCESSING) {
+            throw new IllegalStateException(
+                    "Cannot complete query " + queryId + " from non-PROCESSING status " + entity.getStatus()
+            );
+        }
+        Instant now = Instant.now();
+        entity.setStatus(terminalStatus);
+        entity.setTemporalAuditTrace(trace != null ? objectMapper.valueToTree(trace) : null);
+        entity.setErrorCode(errorCode);
+        entity.setErrorMessage(errorMessage);
+        entity.setCompletedAt(now);
+        entity.setUpdatedAt(now);
+        LegalQuery saved = legalQueryRepository.save(entity);
+        return toResponse(saved, null);
     }
 
     @Transactional
@@ -256,9 +295,27 @@ public class QueryPersistenceService {
             return null;
         }
         try {
+            if (node.isTextual()) {
+                return objectMapper.readValue(node.asText(), RagResponseDto.class);
+            }
             return objectMapper.treeToValue(node, RagResponseDto.class);
         } catch (JsonProcessingException ex) {
             log.warn("Failed to deserialize stored final_response JSON: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private TemporalAuditTrace deserializeAuditTrace(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        try {
+            if (node.isTextual()) {
+                return objectMapper.readValue(node.asText(), TemporalAuditTrace.class);
+            }
+            return objectMapper.treeToValue(node, TemporalAuditTrace.class);
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to deserialize stored temporal_audit_trace JSON: {}", ex.getMessage());
             return null;
         }
     }
@@ -272,6 +329,7 @@ public class QueryPersistenceService {
                 .originalQuery(entity.getOriginalQuery())
                 .status(entity.getStatus())
                 .response(ragResponse)
+                .temporalAuditTrace(deserializeAuditTrace(entity.getTemporalAuditTrace()))
                 .errorCode(entity.getErrorCode())
                 .errorMessage(entity.getErrorMessage())
                 .createdAt(entity.getCreatedAt())

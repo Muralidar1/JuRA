@@ -67,6 +67,10 @@ public class ProvisionVersion {
     @Column(name = "valid_to")
     private LocalDate validTo;
 
+    @Builder.Default
+    @Column(name = "is_open_ended", nullable = false)
+    private boolean isOpenEnded = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "legal_status", nullable = false, length = 50)
     private LegalStatus legalStatus;

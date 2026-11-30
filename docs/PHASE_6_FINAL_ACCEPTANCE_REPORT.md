@@ -67,8 +67,9 @@
   - `S1_ANSWERED`, `S2_PARTIAL`, `S3_EMPTY_EVIDENCE`, `S3B_EMPTY_ELIGIBLE_LIST`, `S3C_EXTENDED_NEEDS_FACTS`, `S3D_MULTIWORKER_AND_RESTART_IDEMPOTENCY` (`llm_calls=1`, `conflict_http=409`), `S3E_CONFLICT_AND_S3F_WITHHELD_BLOCKED` (`CONFLICT` persisted, `ANSWER_WITHHELD` rejected `502`), `S4_UNAVAILABLE` (`503`), `S5_TIMEOUT` (`504`), `S6_MALFORMED` (`502`), `S7_FAILED_LLM` (`502`), `S8_OWNERSHIP_AND_S10_HISTORY` (`403` / 8 rows), `S9_INELIGIBLE_REJECTED` (`502`), `S9B_WRONG_RELEASE_REJECTED` (`502`), `S9C_EMPTY_ELIGIBLE_WITH_EVIDENCE_REJECTED` (`502`), `S11_NO_DUPLICATE_RETRY` (`calls=1`, `503`).
 
 ## 16. Remaining Blockers
-1. Legal temporal applicability domain decisions (`docs/PHASE_6_TEMPORAL_POLICY_DECISIONS.md`).
-2. `ANSWER_WITHHELD` policy definition (`docs/PHASE_6_WITHHOLDING_POLICY_DECISIONS.md`).
+1. Legal temporal applicability domain decisions (`docs/PHASE_6_TEMPORAL_POLICY_DECISIONS.md`; MVP operating policy in `docs/PHASE_7_TEMPORAL_OPERATING_POLICY.md`).
+2. `ANSWER_WITHHELD` policy definition (`docs/PHASE_6_WITHHOLDING_POLICY_DECISIONS.md`; MVP status in `docs/PHASE_7_WITHHOLDING_POLICY_STATUS.md`).
+3. Single-host deployment constraint and `max-retries: 0` (`docs/PHASE_7_DEPLOYMENT_DECISIONS.md`).
 
 ## 17. Files Changed (Phase 6)
 - **Java Main:** `PythonRagClient.java`, `RagQueryRequest.java`, `RagResponseDto.java`, `application.yml`, `QueryController.java`, `SubmitQueryRequest.java`, `LegalQueryResponse.java`, `LegalQuery.java`, `QueryStatus.java`, `LegalQueryRepository.java`, `QueryOrchestrationService.java`, `QueryPersistenceService.java`, `V6__legal_queries_schema.sql`.
