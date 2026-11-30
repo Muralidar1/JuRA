@@ -61,6 +61,10 @@ public class LegalQuery {
     @Column(name = "temporal_audit_trace", columnDefinition = "jsonb")
     private JsonNode temporalAuditTrace;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "retrieval_trace", columnDefinition = "jsonb")
+    private JsonNode retrievalTrace;
+
     @Column(name = "error_code", length = 64)
     private String errorCode;
 

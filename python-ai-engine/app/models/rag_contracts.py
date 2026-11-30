@@ -23,6 +23,8 @@ class BasicRagRequest(BaseModel):
     top_k: Optional[int] = Field(default=None, ge=1, le=50)
     min_score: Optional[float] = Field(default=None, ge=-1.0, le=1.0)
     filters: Optional[dict[str, Any]] = None
+    retrieval_mode: Optional[Literal["semantic_only", "hybrid"]] = None
+    enable_relation_expansion: Optional[bool] = None
 
 
 class RetrievedChunkEvidence(BaseModel):
@@ -43,6 +45,21 @@ class RetrievedChunkEvidence(BaseModel):
     legal_status: Optional[str] = None
     text: str = ""
     text_resolved: bool = False
+    semantic_rank: Optional[int] = None
+    semantic_score: Optional[float] = None
+    full_text_rank: Optional[int] = None
+    full_text_score: Optional[float] = None
+    rrf_score: Optional[float] = None
+    exact_identifier_match: bool = False
+    matched_identifier: Optional[str] = None
+    initial_rank: Optional[int] = None
+    final_rank: Optional[int] = None
+    expansion_depth: int = 0
+    relation_type: Optional[str] = None
+    relation_id: Optional[str] = None
+    source_provision_id: Optional[str] = None
+    retrieval_origins: list[str] = Field(default_factory=list)
+    retrieval_reason: Optional[str] = None
 
 
 class BuiltContext(BaseModel):
@@ -107,6 +124,11 @@ class RetrievalMetadata(BaseModel):
     provider: Optional[str] = None
     model_name: Optional[str] = None
     corpus_release_id: Optional[str] = None
+    retrieval_mode: Optional[str] = None
+    rrf_k: Optional[int] = None
+    max_relation_expansions: Optional[int] = None
+    partial_failures: list[str] = Field(default_factory=list)
+    retrieval_trace: Optional[dict[str, Any]] = None
 
 
 class BasicRagResponse(BaseModel):

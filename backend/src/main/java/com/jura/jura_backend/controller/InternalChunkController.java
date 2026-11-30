@@ -4,9 +4,15 @@ import com.jura.jura_backend.dto.corpus.ChunkHydrationRequest;
 import com.jura.jura_backend.dto.corpus.ChunkHydrationResponse;
 import com.jura.jura_backend.dto.corpus.ChunkRegistrationRequest;
 import com.jura.jura_backend.dto.corpus.ChunkRegistrationResponse;
+import com.jura.jura_backend.dto.corpus.ChunkSearchRequest;
+import com.jura.jura_backend.dto.corpus.ChunkSearchResponse;
+import com.jura.jura_backend.dto.corpus.RelationExpandRequest;
+import com.jura.jura_backend.dto.corpus.RelationExpandResponse;
 import com.jura.jura_backend.exception.ForbiddenOperationException;
 import com.jura.jura_backend.service.ChunkHydrationService;
 import com.jura.jura_backend.service.ChunkRegistrationService;
+import com.jura.jura_backend.service.ChunkSearchService;
+import com.jura.jura_backend.service.RelationExpansionService;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +40,8 @@ public class InternalChunkController {
 
     private final ChunkHydrationService chunkHydrationService;
     private final ChunkRegistrationService chunkRegistrationService;
+    private final ChunkSearchService chunkSearchService;
+    private final RelationExpansionService relationExpansionService;
     private final Environment environment;
 
     @Value("${app.internal.api-token:}")
@@ -55,6 +63,24 @@ public class InternalChunkController {
     ) {
         validateInternalToken(providedToken);
         return ResponseEntity.ok(chunkRegistrationService.registerChunks(request));
+    }
+
+    @PostMapping("/search")
+    public ResponseEntity<ChunkSearchResponse> searchChunks(
+            @RequestHeader(value = "X-Internal-Token", required = false) String providedToken,
+            @Valid @RequestBody ChunkSearchRequest request
+    ) {
+        validateInternalToken(providedToken);
+        return ResponseEntity.ok(chunkSearchService.search(request));
+    }
+
+    @PostMapping("/relations/expand")
+    public ResponseEntity<RelationExpandResponse> expandRelations(
+            @RequestHeader(value = "X-Internal-Token", required = false) String providedToken,
+            @Valid @RequestBody RelationExpandRequest request
+    ) {
+        validateInternalToken(providedToken);
+        return ResponseEntity.ok(relationExpansionService.expand(request));
     }
 
     private void validateInternalToken(String providedToken) {

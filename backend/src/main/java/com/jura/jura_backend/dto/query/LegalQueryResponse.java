@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -25,6 +26,7 @@ public class LegalQueryResponse {
     private QueryStatus status;
     private RagResponseDto response;
     private TemporalAuditTrace temporalAuditTrace;
+    private Map<String, Object> retrievalTrace;
     private String errorCode;
     private String errorMessage;
     private Instant createdAt;

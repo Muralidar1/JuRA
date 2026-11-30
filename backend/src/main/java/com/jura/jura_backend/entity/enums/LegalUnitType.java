@@ -4,6 +4,7 @@ public enum LegalUnitType {
     CHAPTER,
     SECTION,
     RULE,
+    ARTICLE,
     SCHEDULE,
     UNPARSED
 }

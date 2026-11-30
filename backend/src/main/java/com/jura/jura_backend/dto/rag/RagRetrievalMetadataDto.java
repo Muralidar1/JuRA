@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -55,4 +56,20 @@ public class RagRetrievalMetadataDto {
 
     @JsonProperty("corpus_release_id")
     private String corpusReleaseId;
+
+    @JsonProperty("retrieval_mode")
+    private String retrievalMode;
+
+    @JsonProperty("rrf_k")
+    private Integer rrfK;
+
+    @JsonProperty("max_relation_expansions")
+    private Integer maxRelationExpansions;
+
+    @JsonProperty("partial_failures")
+    @Builder.Default
+    private List<String> partialFailures = new ArrayList<>();
+
+    @JsonProperty("retrieval_trace")
+    private Map<String, Object> retrievalTrace;
 }

@@ -6,6 +6,8 @@ import com.jura.jura_backend.dto.corpus.ChunkHydrationResponse;
 import com.jura.jura_backend.exception.ForbiddenOperationException;
 import com.jura.jura_backend.service.ChunkHydrationService;
 import com.jura.jura_backend.service.ChunkRegistrationService;
+import com.jura.jura_backend.service.ChunkSearchService;
+import com.jura.jura_backend.service.RelationExpansionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,20 +113,23 @@ class InternalChunkControllerTest {
         // 1. Non-test/non-dev profile (e.g. prod) with blank token -> fails closed
         MockEnvironment prodEnv = new MockEnvironment().withProperty("spring.profiles.active", "prod");
         prodEnv.setActiveProfiles("prod");
-        InternalChunkController prodController = new InternalChunkController(mockService, mockRegService, prodEnv);
+        InternalChunkController prodController = new InternalChunkController(
+                mockService, mockRegService, mock(ChunkSearchService.class), mock(RelationExpansionService.class), prodEnv);
         ReflectionTestUtils.setField(prodController, "internalApiToken", "");
         assertThrows(ForbiddenOperationException.class, () -> prodController.hydrateChunks(null, req));
 
         // 2. Default (no active profiles) with blank token -> fails closed
         MockEnvironment defaultEnv = new MockEnvironment();
-        InternalChunkController defaultController = new InternalChunkController(mockService, mockRegService, defaultEnv);
+        InternalChunkController defaultController = new InternalChunkController(
+                mockService, mockRegService, mock(ChunkSearchService.class), mock(RelationExpansionService.class), defaultEnv);
         ReflectionTestUtils.setField(defaultController, "internalApiToken", "");
         assertThrows(ForbiddenOperationException.class, () -> defaultController.hydrateChunks(null, req));
 
         // 3. Explicit test profile with blank token -> allowed
         MockEnvironment testEnv = new MockEnvironment();
         testEnv.setActiveProfiles("test");
-        InternalChunkController testController = new InternalChunkController(mockService, mockRegService, testEnv);
+        InternalChunkController testController = new InternalChunkController(
+                mockService, mockRegService, mock(ChunkSearchService.class), mock(RelationExpansionService.class), testEnv);
         ReflectionTestUtils.setField(testController, "internalApiToken", "");
         assertEquals(200, testController.hydrateChunks(null, req).getStatusCode().value());
     }

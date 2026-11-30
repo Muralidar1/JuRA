@@ -207,6 +207,8 @@ class QueryControllerIntegrationTest {
                             .topK(5)
                             .minScore(0.25)
                             .corpusReleaseId(releaseId.toString())
+                            .retrievalMode("hybrid")
+                            .retrievalTrace(Map.of("retrieval_mode", "hybrid", "rrf_k", 60))
                             .build())
                     .evidence(List.of(RagEvidenceDto.builder()
                             .chunkId("chunk-1")
@@ -246,11 +248,12 @@ class QueryControllerIntegrationTest {
         assertNotNull(stored.getTemporalAuditTrace());
         assertTrue(stored.getTemporalAuditTrace().toString().contains(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING));
 
-        // Owner can fetch query (and retrieve persisted temporal warning); other user receives 403
+        // Owner can fetch query (and retrieve persisted temporal warning & retrieval trace); other user receives 403
         mockMvc.perform(get("/api/queries/" + queryId).header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.queryId").value(queryId.toString()))
-                .andExpect(jsonPath("$.temporalAuditTrace.warnings[0]").value(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING));
+                .andExpect(jsonPath("$.temporalAuditTrace.warnings[0]").value(TemporalRuleEngine.USER_PROVIDED_DATE_WARNING))
+                .andExpect(jsonPath("$.retrievalTrace.retrieval_mode").value("hybrid"));
 
         mockMvc.perform(get("/api/queries/" + queryId).header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isForbidden());
@@ -408,5 +411,62 @@ class QueryControllerIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(pythonRagClient);
+    }
+
+    @Test
+    void shouldPersistAndReturnCompleteRetrievalTraceOnPostAndGet() throws Exception {
+        Map<String, Object> trace = Map.of(
+                "retrieval_mode", "hybrid",
+                "initial_semantic_results", List.of(Map.of("chunk_id", "c1", "rank", 1, "score", 0.91)),
+                "initial_fulltext_results", List.of(Map.of("chunk_id", "c1", "rank", 2, "score", 0.44)),
+                "exact_identifier_matches", List.of(Map.of("chunk_id", "c_exact", "canonical_identifier", "SECTION:34", "exact_match_reason", "exact_metadata_match")),
+                "fused_results", List.of(Map.of("chunk_id", "c1", "initial_rank", 1, "rrf_score", 0.03252247488101534, "semantic_rank", 1, "semantic_score", 0.91, "full_text_rank", 2, "full_text_score", 0.44)),
+                "linked_evidence_included", List.of(Map.of("chunk_id", "c_rel", "relation_id", "rel-1", "relation_type", "REFERS_TO", "expansion_depth", 1))
+        );
+
+        when(pythonRagClient.query(any(RagQueryRequest.class), anyString())).thenReturn(
+                RagResponseDto.builder()
+                        .query("Section 34 jurisdiction")
+                        .status("ANSWERED")
+                        .answerSummary("District Commission has jurisdiction.")
+                        .claims(List.of(RagClaimDto.builder()
+                                .statement("District Commission has jurisdiction.")
+                                .evidenceIds(List.of("c1"))
+                                .build()))
+                        .evidence(List.of(
+                                RagEvidenceDto.builder().chunkId("c1").pointId("pt-c1").corpusReleaseId(releaseId.toString()).provisionVersionId(eligibleVersionId.toString()).score(0.0325).text("Jurisdiction text").textResolved(true).rrfScore(0.03252247488101534).semanticRank(1).semanticScore(0.91).fullTextRank(2).fullTextScore(0.44).expansionDepth(0).build(),
+                                RagEvidenceDto.builder().chunkId("c_rel").pointId("pt-crel").corpusReleaseId(releaseId.toString()).provisionVersionId(eligibleVersionId.toString()).score(0.0).text("Linked text").textResolved(true).rrfScore(null).relationId("rel-1").relationType("REFERS_TO").expansionDepth(1).build()
+                        ))
+                        .retrievalMetadata(RagRetrievalMetadataDto.builder()
+                                .topK(5)
+                                .minScore(0.0)
+                                .corpusReleaseId(releaseId.toString())
+                                .retrievalMode("hybrid")
+                                .retrievalTrace(trace)
+                                .build())
+                        .build()
+        );
+
+        MvcResult postResult = mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"Section 34 jurisdiction\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retrievalTrace.retrieval_mode").value("hybrid"))
+                .andExpect(jsonPath("$.retrievalTrace.initial_semantic_results[0].score").value(0.91))
+                .andExpect(jsonPath("$.retrievalTrace.initial_fulltext_results[0].score").value(0.44))
+                .andExpect(jsonPath("$.retrievalTrace.exact_identifier_matches[0].canonical_identifier").value("SECTION:34"))
+                .andExpect(jsonPath("$.retrievalTrace.fused_results[0].semantic_score").value(0.91))
+                .andExpect(jsonPath("$.retrievalTrace.fused_results[0].full_text_score").value(0.44))
+                .andReturn();
+
+        String queryId = objectMapper.readTree(postResult.getResponse().getContentAsString()).get("queryId").asText();
+
+        mockMvc.perform(get("/api/queries/" + queryId)
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retrievalTrace.retrieval_mode").value("hybrid"))
+                .andExpect(jsonPath("$.retrievalTrace.fused_results[0].rrf_score").value(0.03252247488101534))
+                .andExpect(jsonPath("$.retrievalTrace.linked_evidence_included[0].relation_id").value("rel-1"));
     }
 }

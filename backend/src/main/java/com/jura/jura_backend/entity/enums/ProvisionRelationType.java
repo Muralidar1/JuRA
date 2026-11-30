@@ -9,5 +9,8 @@ public enum ProvisionRelationType {
     TRANSITION_TO,
     INTERPRETS,
     DERIVED_FROM_RULES,
-    RELATED_TO
+    RELATED_TO,
+    REFERS_TO,
+    DEFINES,
+    DEPENDS_ON
 }

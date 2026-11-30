@@ -21,6 +21,7 @@ from app.models.rag_contracts import (
 )
 from app.rag.idempotency import QueryIdempotencyStore, compute_request_fingerprint
 from app.rag.prompt_builder import build_context_from_evidence, build_rag_prompts
+from app.retrieval.hybrid_retriever import HybridRetriever
 from app.retrieval.retriever import SemanticRetriever
 from app.utils.exceptions import JuraServiceError
 from app.validation.claim_validator import parse_and_validate_llm_output
@@ -37,11 +38,13 @@ class BasicRagService:
         retriever: SemanticRetriever,
         llm_provider: Optional[LlmProvider] = None,
         idempotency_store: Optional[QueryIdempotencyStore] = None,
+        hybrid_retriever: Optional[HybridRetriever] = None,
     ) -> None:
         self._settings = settings
         self._retriever = retriever
         self._llm_provider = llm_provider
         self._idempotency_store = idempotency_store
+        self._hybrid_retriever = hybrid_retriever
 
     def _get_llm_provider(self) -> LlmProvider:
         if self._llm_provider is not None:
@@ -87,19 +90,49 @@ class BasicRagService:
             request.min_score if request.min_score is not None else self._settings.RAG_MIN_SCORE
         )
 
-        # 1. Semantic retrieval (mandatory corpus_release_id + optional eligible_provision_version_ids + chunk hydration)
+        # 1. Retrieval (semantic-only baseline OR Phase 8 hybrid RRF + relation expansion)
         cleaned_release_id = self._retriever.validate_corpus_release_id(request.corpus_release_id)
-        retrieve_kwargs: dict[str, object] = {
-            "query": cleaned_query,
-            "corpus_release_id": cleaned_release_id,
-            "top_k": effective_top_k,
-            "min_score": effective_min_score,
-            "filters": request.filters,
-            "collection_name": collection_name,
-        }
-        if request.eligible_provision_version_ids is not None:
-            retrieve_kwargs["eligible_provision_version_ids"] = request.eligible_provision_version_ids
-        evidence, unhydrated_chunk_ids, raw_hit_count = self._retriever.retrieve(**retrieve_kwargs)  # type: ignore[arg-type]
+        use_hybrid = (
+            self._hybrid_retriever is not None
+            and (
+                request.retrieval_mode == "hybrid"
+                or (request.retrieval_mode is None and self._settings.HYBRID_RETRIEVAL_ENABLED)
+            )
+        )
+        partial_failures: list[str] = []
+        retrieval_trace: Optional[dict] = None
+        retrieval_mode = "hybrid" if use_hybrid else "semantic_only"
+
+        if use_hybrid:
+            assert self._hybrid_retriever is not None
+            (
+                evidence,
+                unhydrated_chunk_ids,
+                raw_hit_count,
+                partial_failures,
+                retrieval_trace,
+            ) = self._hybrid_retriever.retrieve_hybrid(
+                query=cleaned_query,
+                corpus_release_id=cleaned_release_id,
+                eligible_provision_version_ids=request.eligible_provision_version_ids,
+                top_k=effective_top_k,
+                min_score=effective_min_score,
+                filters=request.filters,
+                collection_name=collection_name,
+                enable_relation_expansion=request.enable_relation_expansion,
+            )
+        else:
+            retrieve_kwargs: dict[str, object] = {
+                "query": cleaned_query,
+                "corpus_release_id": cleaned_release_id,
+                "top_k": effective_top_k,
+                "min_score": effective_min_score,
+                "filters": request.filters,
+                "collection_name": collection_name,
+            }
+            if request.eligible_provision_version_ids is not None:
+                retrieve_kwargs["eligible_provision_version_ids"] = request.eligible_provision_version_ids
+            evidence, unhydrated_chunk_ids, raw_hit_count = self._retriever.retrieve(**retrieve_kwargs)  # type: ignore[arg-type]
 
         # 2. Handle no hydrated evidence without calling LLM
         if not evidence:
@@ -131,6 +164,11 @@ class BasicRagService:
                     filtered_count=len(unhydrated_chunk_ids),
                     unhydrated_chunk_ids=unhydrated_chunk_ids,
                     corpus_release_id=cleaned_release_id,
+                    retrieval_mode=retrieval_mode,
+                    rrf_k=self._settings.RRF_K if use_hybrid else None,
+                    max_relation_expansions=self._settings.MAX_RELATION_EXPANSIONS if use_hybrid else None,
+                    partial_failures=partial_failures,
+                    retrieval_trace=retrieval_trace,
                 ),
                 evidence=[],
             )
@@ -227,6 +265,11 @@ class BasicRagService:
                 "Partial hydration: some retrieved chunks lacked authoritative text and were excluded."
             )
 
+        if partial_failures:
+            validated.uncertainty.notes.append(
+                f"Partial retrieval failure(s): {partial_failures}"
+            )
+
         if validated.status in {"NEEDS_FACTS", "OUT_OF_SCOPE", "CONFLICT"}:
             final_status = validated.status
         elif validated.uncertainty.insufficient_evidence and not any(
@@ -263,6 +306,11 @@ class BasicRagService:
                 provider=provider.provider_name,
                 model_name=provider.model_name,
                 corpus_release_id=cleaned_release_id,
+                retrieval_mode=retrieval_mode,
+                rrf_k=self._settings.RRF_K if use_hybrid else None,
+                max_relation_expansions=self._settings.MAX_RELATION_EXPANSIONS if use_hybrid else None,
+                partial_failures=partial_failures,
+                retrieval_trace=retrieval_trace,
             ),
             evidence=built_context.included_chunks,
         )

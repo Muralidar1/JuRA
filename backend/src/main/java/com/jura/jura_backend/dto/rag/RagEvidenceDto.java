@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -58,4 +60,49 @@ public class RagEvidenceDto {
 
     @JsonProperty("text_resolved")
     private boolean textResolved;
+
+    @JsonProperty("semantic_rank")
+    private Integer semanticRank;
+
+    @JsonProperty("semantic_score")
+    private Double semanticScore;
+
+    @JsonProperty("full_text_rank")
+    private Integer fullTextRank;
+
+    @JsonProperty("full_text_score")
+    private Double fullTextScore;
+
+    @JsonProperty("rrf_score")
+    private Double rrfScore;
+
+    @JsonProperty("exact_identifier_match")
+    private Boolean exactIdentifierMatch;
+
+    @JsonProperty("matched_identifier")
+    private String matchedIdentifier;
+
+    @JsonProperty("initial_rank")
+    private Integer initialRank;
+
+    @JsonProperty("final_rank")
+    private Integer finalRank;
+
+    @JsonProperty("expansion_depth")
+    private Integer expansionDepth;
+
+    @JsonProperty("relation_type")
+    private String relationType;
+
+    @JsonProperty("relation_id")
+    private String relationId;
+
+    @JsonProperty("source_provision_id")
+    private String sourceProvisionId;
+
+    @JsonProperty("retrieval_origins")
+    private List<String> retrievalOrigins;
+
+    @JsonProperty("retrieval_reason")
+    private String retrievalReason;
 }

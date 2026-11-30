@@ -83,6 +83,15 @@ class Settings(BaseModel):
     RAG_MIN_SCORE: float = Field(default=0.25, ge=-1.0, le=1.0)
     RAG_CONTEXT_TOKEN_BUDGET: int = Field(default=3000, gt=0)
 
+    # Phase 8: Hybrid retrieval, RRF, and controlled relation expansion
+    HYBRID_RETRIEVAL_ENABLED: bool = Field(default=False)
+    SEMANTIC_TOP_K: Optional[int] = Field(default=None, ge=1, le=50)
+    FULLTEXT_TOP_K: int = Field(default=10, ge=1, le=50)
+    RRF_K: int = Field(default=60, gt=0)
+    FINAL_EVIDENCE_LIMIT: Optional[int] = Field(default=None, ge=1, le=50)
+    RELATION_EXPANSION_ENABLED: bool = Field(default=False)
+    MAX_RELATION_EXPANSIONS: int = Field(default=5, ge=0, le=20)
+
     # Timeouts
     REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
     DEPENDENCY_CHECK_TIMEOUT_SECONDS: float = Field(default=2.0, gt=0)
@@ -169,6 +178,17 @@ def load_settings() -> Settings:
         RAG_TOP_K=int(os.getenv("RAG_TOP_K", "5")),
         RAG_MIN_SCORE=float(os.getenv("RAG_MIN_SCORE", "0.25")),
         RAG_CONTEXT_TOKEN_BUDGET=int(os.getenv("RAG_CONTEXT_TOKEN_BUDGET", "3000")),
+        HYBRID_RETRIEVAL_ENABLED=os.getenv("HYBRID_RETRIEVAL_ENABLED", "false").strip().lower()
+        in {"1", "true", "yes", "on"},
+        SEMANTIC_TOP_K=int(os.getenv("SEMANTIC_TOP_K")) if os.getenv("SEMANTIC_TOP_K") else None,
+        FULLTEXT_TOP_K=int(os.getenv("FULLTEXT_TOP_K", "10")),
+        RRF_K=int(os.getenv("RRF_K", "60")),
+        FINAL_EVIDENCE_LIMIT=int(os.getenv("FINAL_EVIDENCE_LIMIT"))
+        if os.getenv("FINAL_EVIDENCE_LIMIT")
+        else None,
+        RELATION_EXPANSION_ENABLED=os.getenv("RELATION_EXPANSION_ENABLED", "false").strip().lower()
+        in {"1", "true", "yes", "on"},
+        MAX_RELATION_EXPANSIONS=int(os.getenv("MAX_RELATION_EXPANSIONS", "5")),
         REQUEST_TIMEOUT_SECONDS=float(os.getenv("REQUEST_TIMEOUT_SECONDS", "30.0")),
         DEPENDENCY_CHECK_TIMEOUT_SECONDS=float(
             os.getenv("DEPENDENCY_CHECK_TIMEOUT_SECONDS", "2.0")

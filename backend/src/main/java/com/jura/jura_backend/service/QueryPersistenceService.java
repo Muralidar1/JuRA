@@ -1,6 +1,7 @@
 package com.jura.jura_backend.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jura.jura_backend.dto.query.LegalQueryResponse;
@@ -134,6 +135,12 @@ public class QueryPersistenceService {
         Instant now = Instant.now();
         entity.setStatus(terminalStatus);
         entity.setTemporalAuditTrace(trace != null ? objectMapper.valueToTree(trace) : null);
+        if (entity.getRetrievalTrace() == null) {
+            entity.setRetrievalTrace(objectMapper.valueToTree(java.util.Map.of(
+                    "retrieval_mode", "not_executed",
+                    "reason", errorCode != null ? errorCode : terminalStatus.name()
+            )));
+        }
         entity.setErrorCode(errorCode);
         entity.setErrorMessage(errorMessage);
         entity.setCompletedAt(now);
@@ -163,6 +170,9 @@ public class QueryPersistenceService {
         Instant now = Instant.now();
         entity.setStatus(terminalStatus);
         entity.setFinalResponse(objectMapper.valueToTree(ragResponse));
+        if (ragResponse.getRetrievalMetadata() != null && ragResponse.getRetrievalMetadata().getRetrievalTrace() != null) {
+            entity.setRetrievalTrace(objectMapper.valueToTree(ragResponse.getRetrievalMetadata().getRetrievalTrace()));
+        }
         entity.setErrorCode(ragResponse.getErrorCode());
         entity.setErrorMessage(ragResponse.getErrorMessage());
         entity.setCompletedAt(now);
@@ -183,6 +193,13 @@ public class QueryPersistenceService {
         }
         Instant now = Instant.now();
         entity.setStatus(QueryStatus.FAILED);
+        if (entity.getRetrievalTrace() == null) {
+            entity.setRetrievalTrace(objectMapper.valueToTree(java.util.Map.of(
+                    "retrieval_mode", "failed",
+                    "error_code", errorCode != null ? errorCode : "FAILED",
+                    "error_message", errorMessage != null ? errorMessage : ""
+            )));
+        }
         entity.setErrorCode(errorCode);
         entity.setErrorMessage(errorMessage);
         entity.setCompletedAt(now);
@@ -320,6 +337,21 @@ public class QueryPersistenceService {
         }
     }
 
+    private java.util.Map<String, Object> deserializeRetrievalTrace(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        try {
+            if (node.isTextual()) {
+                return objectMapper.readValue(node.asText(), new TypeReference<>() {});
+            }
+            return objectMapper.convertValue(node, new TypeReference<>() {});
+        } catch (Exception ex) {
+            log.warn("Failed to deserialize stored retrieval_trace JSON: {}", ex.getMessage());
+            return null;
+        }
+    }
+
     private LegalQueryResponse toResponse(LegalQuery entity, RagResponseDto ragResponse) {
         return LegalQueryResponse.builder()
                 .queryId(entity.getId())
@@ -330,6 +362,7 @@ public class QueryPersistenceService {
                 .status(entity.getStatus())
                 .response(ragResponse)
                 .temporalAuditTrace(deserializeAuditTrace(entity.getTemporalAuditTrace()))
+                .retrievalTrace(deserializeRetrievalTrace(entity.getRetrievalTrace()))
                 .errorCode(entity.getErrorCode())
                 .errorMessage(entity.getErrorMessage())
                 .createdAt(entity.getCreatedAt())

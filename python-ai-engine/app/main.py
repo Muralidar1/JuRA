@@ -23,6 +23,9 @@ from app.config.settings import Settings, settings as default_settings
 from app.embeddings.embedding_service import EmbeddingService
 from app.rag.idempotency import QueryIdempotencyStore
 from app.rag.rag_service import BasicRagService
+from app.retrieval.fulltext_client import JavaFullTextSearchClient
+from app.retrieval.hybrid_retriever import HybridRetriever
+from app.retrieval.relation_client import JavaRelationExpansionClient
 from app.retrieval.retriever import JavaChunkHydrationResolver, SemanticRetriever
 from app.services.health_service import HealthService
 from app.utils.exceptions import register_exception_handlers
@@ -79,10 +82,19 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
         ttl_seconds=app_settings.IDEMPOTENCY_TTL_SECONDS,
         max_entries=app_settings.IDEMPOTENCY_MAX_ENTRIES,
     )
+    application.state.fulltext_client = JavaFullTextSearchClient(app_settings)
+    application.state.relation_client = JavaRelationExpansionClient(app_settings)
+    application.state.hybrid_retriever = HybridRetriever(
+        app_settings,
+        application.state.semantic_retriever,
+        fulltext_client=application.state.fulltext_client,
+        relation_client=application.state.relation_client,
+    )
     application.state.rag_service = BasicRagService(
         app_settings,
         application.state.semantic_retriever,
         idempotency_store=application.state.idempotency_store,
+        hybrid_retriever=application.state.hybrid_retriever,
     )
 
     register_exception_handlers(application)
