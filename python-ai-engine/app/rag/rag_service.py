@@ -224,6 +224,9 @@ class BasicRagService:
             validated = parse_and_validate_llm_output(
                 raw_text=raw_llm_output,
                 allowed_evidence_ids=built_context.included_chunk_ids,
+                evidence_items=built_context.included_chunks,
+                expected_corpus_release_id=cleaned_release_id,
+                eligible_provision_version_ids=request.eligible_provision_version_ids,
             )
         except JuraServiceError as exc:
             logger.warning("RAG generation/validation failed [%s]: %s", exc.error_code, exc.message)
@@ -272,13 +275,16 @@ class BasicRagService:
 
         if validated.status in {"NEEDS_FACTS", "OUT_OF_SCOPE", "CONFLICT"}:
             final_status = validated.status
-        elif validated.uncertainty.insufficient_evidence and not any(
-            c.evidence_ids for c in validated.claims
-        ):
+        elif validated.validation_summary.validated_claims == 0 and validated.validation_summary.partially_supported_claims == 0:
             final_status = "INSUFFICIENT_EVIDENCE"
         elif (
             validated.uncertainty.insufficient_evidence
             or validated.uncertainty.rejected_evidence_ids
+            or validated.validation_summary.invalid_quotations > 0
+            or validated.validation_summary.unsupported_claims > 0
+            or validated.validation_summary.invalid_reference_claims > 0
+            or validated.validation_summary.requires_review_claims > 0
+            or validated.validation_summary.partially_supported_claims > 0
             or built_context.context_overflow
             or bool(unhydrated_chunk_ids)
         ):
@@ -292,6 +298,8 @@ class BasicRagService:
             status=final_status,
             answer_summary=validated.answer_summary,
             claims=validated.claims,
+            citations=validated.citations,
+            validation_summary=validated.validation_summary,
             uncertainty=validated.uncertainty,
             retrieval_metadata=RetrievalMetadata(
                 top_k=effective_top_k,

@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -27,6 +28,10 @@ public class RagUncertaintyDto {
     @JsonProperty("rejected_evidence_ids")
     @Builder.Default
     private List<String> rejectedEvidenceIds = new ArrayList<>();
+
+    @JsonProperty("conflicts")
+    @Builder.Default
+    private List<Map<String, Object>> conflicts = new ArrayList<>();
 
     @JsonProperty("notes")
     @Builder.Default

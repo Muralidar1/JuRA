@@ -65,6 +65,13 @@ public class LegalQuery {
     @Column(name = "retrieval_trace", columnDefinition = "jsonb")
     private JsonNode retrievalTrace;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "validation_summary", columnDefinition = "jsonb")
+    private JsonNode validationSummary;
+
+    @Column(name = "validated_at")
+    private Instant validatedAt;
+
     @Column(name = "error_code", length = 64)
     private String errorCode;
 

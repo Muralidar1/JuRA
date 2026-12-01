@@ -32,7 +32,15 @@ Return a single valid JSON object with this exact schema:
   "claims": [
     {
       "statement": "A specific legal research statement supported by the evidence.",
-      "evidence_ids": ["exact chunk_id values from the supplied EVIDENCE blocks"]
+      "evidence_ids": ["exact chunk_id values from the supplied EVIDENCE blocks"],
+      "confidence": 0.9,
+      "quotations": [
+        {
+          "evidence_id": "exact chunk_id",
+          "quoted_text": "exact verbatim substring from that chunk"
+        }
+      ],
+      "required_provisions": ["optional list of provision identifiers required to answer completely"]
     }
   ],
   "conflicts": [

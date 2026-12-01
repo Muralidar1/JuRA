@@ -75,12 +75,90 @@ class BuiltContext(BaseModel):
     context_overflow: bool = False
 
 
-class RagClaim(BaseModel):
-    """Single structured legal research claim with backend-validated evidence IDs."""
+class QuotationReference(BaseModel):
+    """Exact quotation reference validated against authoritative stored evidence text."""
 
+    evidence_id: str
+    quoted_text: str
+    start_offset: Optional[int] = None
+    end_offset: Optional[int] = None
+    quotation_validation_status: Literal[
+        "VALID",
+        "INVALID_QUOTATION",
+        "INVALID_EVIDENCE_REFERENCE",
+        "OFFSET_MISMATCH",
+    ]
+    validation_reason: Optional[str] = None
+
+
+class CitationReference(BaseModel):
+    """Citation metadata resolved from authoritative stored chunk/provision metadata."""
+
+    evidence_id: str
+    instrument_name: Optional[str] = None
+    instrument_type: Optional[str] = None
+    section_number: Optional[str] = None
+    provision_title: Optional[str] = None
+    provision_version_id: Optional[str] = None
+    document_id: Optional[str] = None
+    page_start: Optional[int] = None
+    page_end: Optional[int] = None
+    official_source_url: Optional[str] = None
+    corpus_release_id: Optional[str] = None
+
+
+class RagClaim(BaseModel):
+    """Single structured legal research claim with layered validation metadata."""
+
+    claim_id: Optional[str] = None
     statement: str
     evidence_ids: list[str] = Field(default_factory=list)
     unverified_evidence_ids: list[str] = Field(default_factory=list)
+    confidence: Optional[float] = None
+    validation_status: Literal[
+        "VALIDATED",
+        "PARTIALLY_SUPPORTED",
+        "UNSUPPORTED",
+        "INVALID_EVIDENCE_REFERENCE",
+        "INVALID_QUOTATION",
+        "TEMPORALLY_INELIGIBLE",
+        "CONTRADICTED",
+        "REQUIRES_REVIEW",
+    ] = "VALIDATED"
+    validation_reasons: list[str] = Field(default_factory=list)
+    support_classification: Literal[
+        "SUPPORTED",
+        "PARTIALLY_SUPPORTED",
+        "NOT_SUPPORTED",
+        "CONTRADICTED",
+        "UNCERTAIN",
+    ] = "UNCERTAIN"
+    citation_references: list[CitationReference] = Field(default_factory=list)
+    quotation_references: list[QuotationReference] = Field(default_factory=list)
+    missing_required_provisions: list[str] = Field(default_factory=list)
+
+
+class ValidationSummary(BaseModel):
+    """Aggregate Phase 9 validation summary for auditability and status precedence."""
+
+    total_claims: int = 0
+    validated_claims: int = 0
+    partially_supported_claims: int = 0
+    unsupported_claims: int = 0
+    invalid_reference_claims: int = 0
+    invalid_quotation_claims: int = 0
+    contradicted_claims: int = 0
+    requires_review_claims: int = 0
+    total_quotations: int = 0
+    valid_quotations: int = 0
+    invalid_quotations: int = 0
+    rejected_evidence_ids: list[str] = Field(default_factory=list)
+    missing_required_provisions: list[str] = Field(default_factory=list)
+    answer_withheld_policy_enabled: bool = False
+    support_assessment_method: str = (
+        "deterministic_layer_a_plus_probabilistic_lexical_overlap_not_legal_entailment"
+    )
+    notes: list[str] = Field(default_factory=list)
 
 
 class ConflictPair(BaseModel):
@@ -153,6 +231,8 @@ class BasicRagResponse(BaseModel):
         "automatically enforced in Phase 5."
     )
     claims: list[RagClaim] = Field(default_factory=list)
+    citations: list[CitationReference] = Field(default_factory=list)
+    validation_summary: Optional[ValidationSummary] = None
     uncertainty: UncertaintyInfo = Field(default_factory=UncertaintyInfo)
     retrieval_metadata: RetrievalMetadata
     evidence: list[RetrievedChunkEvidence] = Field(default_factory=list)

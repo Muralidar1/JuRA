@@ -1,6 +1,7 @@
 package com.jura.jura_backend.repository;
 
 import com.jura.jura_backend.entity.LegalChunk;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,7 +21,10 @@ public interface LegalChunkRepository extends JpaRepository<LegalChunk, UUID> {
 
     List<LegalChunk> findByChunkIdIn(Collection<String> chunkIds);
 
+    @EntityGraph(attributePaths = {"instrument", "provision", "provisionVersion", "sourceDocument"})
     List<LegalChunk> findByCorpusReleaseIdAndChunkIdIn(UUID corpusReleaseId, Collection<String> chunkIds);
+
+    long countByCorpusReleaseId(UUID corpusReleaseId);
 
     List<LegalChunk> findByCorpusReleaseIdAndSourceDocumentIdOrderByPageStartAscChunkIndexAsc(
             UUID corpusReleaseId, UUID sourceDocumentId);

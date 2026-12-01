@@ -44,6 +44,7 @@ public class QueryPersistenceService {
     private final UserRepository userRepository;
     private final CorpusReleaseRepository corpusReleaseRepository;
     private final ReleaseProvisionRepository releaseProvisionRepository;
+    private final GroundingValidationService groundingValidationService;
     private final ObjectMapper objectMapper;
 
     public record PendingQueryContext(
@@ -164,12 +165,16 @@ public class QueryPersistenceService {
             );
         }
 
-        validatePythonDecisionBoundaries(expectedReleaseId, eligibleVersionIds, ragResponse);
-
-        QueryStatus terminalStatus = mapPythonStatus(ragResponse.getStatus());
+        QueryStatus terminalStatus = groundingValidationService.validateAndEnrich(
+                queryId, expectedReleaseId, eligibleVersionIds, ragResponse
+        );
         Instant now = Instant.now();
         entity.setStatus(terminalStatus);
         entity.setFinalResponse(objectMapper.valueToTree(ragResponse));
+        if (ragResponse.getValidationSummary() != null) {
+            entity.setValidationSummary(objectMapper.valueToTree(ragResponse.getValidationSummary()));
+            entity.setValidatedAt(now);
+        }
         if (ragResponse.getRetrievalMetadata() != null && ragResponse.getRetrievalMetadata().getRetrievalTrace() != null) {
             entity.setRetrievalTrace(objectMapper.valueToTree(ragResponse.getRetrievalMetadata().getRetrievalTrace()));
         }
@@ -360,6 +365,19 @@ public class QueryPersistenceService {
                 .correlationId(entity.getCorrelationId())
                 .originalQuery(entity.getOriginalQuery())
                 .status(entity.getStatus())
+                .answerStatus(entity.getStatus())
+                .directAnswer(ragResponse != null ? ragResponse.getAnswerSummary() : null)
+                .claims(ragResponse != null ? ragResponse.getClaims() : null)
+                .citations(ragResponse != null ? ragResponse.getCitations() : null)
+                .missingInformation(ragResponse != null && ragResponse.getUncertainty() != null
+                        ? ragResponse.getUncertainty().getMissingInformation() : null)
+                .conflicts(ragResponse != null && ragResponse.getUncertainty() != null
+                        ? ragResponse.getUncertainty().getConflicts() : null)
+                .uncertainties(ragResponse != null ? ragResponse.getUncertainty() : null)
+                .validationSummary(ragResponse != null ? ragResponse.getValidationSummary() : null)
+                .retrievalTraceReference(entity.getRetrievalTrace() != null ? entity.getId() : null)
+                .validatedAt(entity.getValidatedAt())
+                .disclaimer(ragResponse != null ? ragResponse.getDisclaimer() : null)
                 .response(ragResponse)
                 .temporalAuditTrace(deserializeAuditTrace(entity.getTemporalAuditTrace()))
                 .retrievalTrace(deserializeRetrievalTrace(entity.getRetrievalTrace()))

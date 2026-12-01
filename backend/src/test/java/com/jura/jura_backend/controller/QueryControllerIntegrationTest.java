@@ -12,7 +12,9 @@ import com.jura.jura_backend.dto.rag.RagRetrievalMetadataDto;
 import com.jura.jura_backend.dto.rag.RagUncertaintyDto;
 import com.jura.jura_backend.entity.CorpusRelease;
 import com.jura.jura_backend.entity.Instrument;
+import com.jura.jura_backend.entity.LegalChunk;
 import com.jura.jura_backend.entity.LegalQuery;
+import com.jura.jura_backend.entity.enums.LegalUnitType;
 import com.jura.jura_backend.entity.Provision;
 import com.jura.jura_backend.entity.ProvisionVersion;
 import com.jura.jura_backend.entity.ReleaseProvision;
@@ -29,6 +31,7 @@ import com.jura.jura_backend.entity.enums.VersionStatus;
 import com.jura.jura_backend.exception.PythonServiceException;
 import com.jura.jura_backend.repository.CorpusReleaseRepository;
 import com.jura.jura_backend.repository.InstrumentRepository;
+import com.jura.jura_backend.repository.LegalChunkRepository;
 import com.jura.jura_backend.repository.LegalQueryRepository;
 import com.jura.jura_backend.repository.ProvisionRepository;
 import com.jura.jura_backend.repository.ProvisionVersionRepository;
@@ -106,6 +109,9 @@ class QueryControllerIntegrationTest {
     private LegalQueryRepository legalQueryRepository;
 
     @Autowired
+    private LegalChunkRepository legalChunkRepository;
+
+    @Autowired
     private CorpusReleaseService corpusReleaseService;
 
     @MockitoBean
@@ -119,6 +125,7 @@ class QueryControllerIntegrationTest {
     @BeforeEach
     void setUp() {
         legalQueryRepository.deleteAll();
+        legalChunkRepository.deleteAll();
 
         String emailA = "p6usera@jura.law";
         String emailB = "p6userb@jura.law";
@@ -186,6 +193,28 @@ class QueryControllerIntegrationTest {
                 emailA
         );
         releaseId = corpusReleaseService.publishRelease(draft.getId()).getId();
+        CorpusRelease publishedRel = corpusReleaseRepository.findById(releaseId).orElseThrow();
+        int idx = 0;
+        for (String cid : List.of("chunk-1", "c1", "c_rel", "chunk-p", "chunk-unretrieved")) {
+            legalChunkRepository.save(LegalChunk.builder()
+                    .id(UUID.randomUUID())
+                    .chunkId(cid)
+                    .qdrantPointId(UUID.randomUUID())
+                    .corpusRelease(publishedRel)
+                    .instrument(inst)
+                    .provision(prov)
+                    .provisionVersion(version)
+                    .sourceDocument(doc)
+                    .unitType(LegalUnitType.SECTION)
+                    .sectionOrRule("34")
+                    .heading("Jurisdiction")
+                    .pageStart(1)
+                    .pageEnd(1)
+                    .chunkIndex(idx++)
+                    .totalChunksInUnit(5)
+                    .chunkText("District Commission hears claims up to 50 lakh.")
+                    .build());
+        }
     }
 
     @Test
@@ -348,15 +377,21 @@ class QueryControllerIntegrationTest {
     @Test
     void shouldPersistExtendedTerminalStatusesFromPython() throws Exception {
         for (String pyStatus : List.of("PARTIAL_EVIDENCE", "NEEDS_FACTS", "CONFLICT", "OUT_OF_SCOPE", "ANSWER_WITHHELD")) {
+            boolean isPartial = "PARTIAL_EVIDENCE".equals(pyStatus);
             when(pythonRagClient.query(any(RagQueryRequest.class), anyString())).thenReturn(
                     RagResponseDto.builder()
                             .query("Extended status " + pyStatus)
                             .status(pyStatus)
                             .answerSummary("Summary for " + pyStatus)
-                            .evidence(List.of())
+                            .claims(isPartial ? List.of(RagClaimDto.builder().statement("Partial claim").evidenceIds(List.of("chunk-p")).build()) : List.of())
+                            .evidence(isPartial ? List.of(RagEvidenceDto.builder().chunkId("chunk-p").corpusReleaseId(releaseId.toString()).provisionVersionId(eligibleVersionId.toString()).text("Evidence text").textResolved(true).build()) : List.of())
                             .build()
             );
-            String expectedJavaStatus = "PARTIAL_EVIDENCE".equals(pyStatus) ? "PARTIAL" : pyStatus;
+            String expectedJavaStatus = switch (pyStatus) {
+                case "PARTIAL_EVIDENCE" -> "PARTIAL";
+                case "ANSWER_WITHHELD" -> "INSUFFICIENT_EVIDENCE";
+                default -> pyStatus;
+            };
             mockMvc.perform(post("/api/queries")
                             .header("Authorization", "Bearer " + tokenA)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -468,5 +503,39 @@ class QueryControllerIntegrationTest {
                 .andExpect(jsonPath("$.retrievalTrace.retrieval_mode").value("hybrid"))
                 .andExpect(jsonPath("$.retrievalTrace.fused_results[0].rrf_score").value(0.03252247488101534))
                 .andExpect(jsonPath("$.retrievalTrace.linked_evidence_included[0].relation_id").value("rel-1"));
+    }
+
+    @Test
+    void shouldRejectExistingDbChunkNotRetrievedForCurrentQuery() throws Exception {
+        // chunk-1 and chunk-unretrieved BOTH exist in H2 for releaseId & eligibleVersionId,
+        // but Query A only retrieved chunk-1 while the claim references chunk-unretrieved.
+        when(pythonRagClient.query(any(RagQueryRequest.class), anyString())).thenReturn(
+                RagResponseDto.builder()
+                        .query("Section 34")
+                        .status("ANSWERED")
+                        .answerSummary("Summary")
+                        .claims(List.of(RagClaimDto.builder()
+                                .statement("Claim referencing unretrieved chunk")
+                                .evidenceIds(List.of("chunk-unretrieved"))
+                                .build()))
+                        .evidence(List.of(RagEvidenceDto.builder()
+                                .chunkId("chunk-1")
+                                .pointId("pt-1")
+                                .corpusReleaseId(releaseId.toString())
+                                .provisionVersionId(eligibleVersionId.toString())
+                                .text("District Commission hears claims up to 50 lakh.")
+                                .textResolved(true)
+                                .build()))
+                        .build()
+        );
+
+        mockMvc.perform(post("/api/queries")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"Section 34\",\"dateFacts\":{\"QUERY_REFERENCE_DATE\":\"2024-01-01\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INSUFFICIENT_EVIDENCE"))
+                .andExpect(jsonPath("$.claims[0].validation_status").value("INVALID_EVIDENCE_REFERENCE"))
+                .andExpect(jsonPath("$.validationSummary.rejected_evidence_ids[0]").value("chunk-unretrieved"));
     }
 }

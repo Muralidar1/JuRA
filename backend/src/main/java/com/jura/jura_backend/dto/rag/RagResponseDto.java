@@ -37,6 +37,13 @@ public class RagResponseDto {
     @Builder.Default
     private List<RagClaimDto> claims = new ArrayList<>();
 
+    @JsonProperty("citations")
+    @Builder.Default
+    private List<CitationDto> citations = new ArrayList<>();
+
+    @JsonProperty("validation_summary")
+    private ValidationSummaryDto validationSummary;
+
     @JsonProperty("uncertainty")
     private RagUncertaintyDto uncertainty;
 

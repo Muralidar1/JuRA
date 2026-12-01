@@ -12,6 +12,7 @@ import com.jura.jura_backend.entity.enums.CorpusReleaseStatus;
 import com.jura.jura_backend.entity.enums.QueryStatus;
 import com.jura.jura_backend.exception.PythonServiceException;
 import com.jura.jura_backend.repository.CorpusReleaseRepository;
+import com.jura.jura_backend.repository.LegalChunkRepository;
 import com.jura.jura_backend.repository.LegalQueryRepository;
 import com.jura.jura_backend.repository.ReleaseProvisionRepository;
 import com.jura.jura_backend.repository.UserRepository;
@@ -52,10 +53,13 @@ class QueryPersistenceServiceTest {
     @Mock
     private ReleaseProvisionRepository releaseProvisionRepository;
 
+    @Mock
+    private LegalChunkRepository legalChunkRepository;
+
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
-    @InjectMocks
+    private GroundingValidationService groundingValidationService;
     private QueryPersistenceService service;
 
     private UUID queryId;
@@ -65,6 +69,15 @@ class QueryPersistenceServiceTest {
 
     @BeforeEach
     void setUp() {
+        groundingValidationService = new GroundingValidationService(legalChunkRepository);
+        service = new QueryPersistenceService(
+                legalQueryRepository,
+                userRepository,
+                corpusReleaseRepository,
+                releaseProvisionRepository,
+                groundingValidationService,
+                objectMapper
+        );
         queryId = UUID.randomUUID();
         releaseId = UUID.randomUUID();
         eligibleVerId = UUID.randomUUID();
@@ -94,14 +107,14 @@ class QueryPersistenceServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-            "ANSWERED, ANSWERED",
-            "PARTIAL_EVIDENCE, PARTIAL",
-            "PARTIAL, PARTIAL",
+            "ANSWERED, INSUFFICIENT_EVIDENCE",
+            "PARTIAL_EVIDENCE, INSUFFICIENT_EVIDENCE",
+            "PARTIAL, INSUFFICIENT_EVIDENCE",
             "NEEDS_FACTS, NEEDS_FACTS",
             "CONFLICT, CONFLICT",
             "INSUFFICIENT_EVIDENCE, INSUFFICIENT_EVIDENCE",
             "OUT_OF_SCOPE, OUT_OF_SCOPE",
-            "ANSWER_WITHHELD, ANSWER_WITHHELD",
+            "ANSWER_WITHHELD, INSUFFICIENT_EVIDENCE",
             "FAILED, FAILED",
             "UNKNOWN_CUSTOM_STATUS, FAILED"
     })

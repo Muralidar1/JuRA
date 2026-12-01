@@ -238,7 +238,7 @@ def test_rag_service_end_to_end_and_failure_modes() -> None:
         json.dumps(
             {
                 "answer_summary": "Section 34 covers District Commission jurisdiction.",
-                "claims": [{"statement": "Jurisdiction is defined in Section 34.", "evidence_ids": ["chunk-1"]}],
+                "claims": [{"statement": "Section 34 jurisdiction is up to fifty lakh rupees.", "evidence_ids": ["chunk-1"]}],
                 "missing_information": [],
                 "insufficient_evidence": False,
             }
@@ -614,7 +614,11 @@ def test_fastapi_rag_query_endpoint_and_sample_queries() -> None:
     mock_retriever = MagicMock(spec=SemanticRetriever)
     mock_retriever.validate_query.side_effect = lambda q: q.strip()
     mock_retriever.validate_corpus_release_id.side_effect = lambda r: r.strip()
-    mock_retriever.retrieve.return_value = ([_sample_evidence("chunk-1")], [], 1)
+    mock_retriever.retrieve.return_value = (
+        [_sample_evidence("chunk-1").model_copy(update={"corpus_release_id": SAMPLE_QUERIES[0].corpus_release_id})],
+        [],
+        1,
+    )
     app.state.rag_service = BasicRagService(
         app.state.settings,
         mock_retriever,
@@ -638,7 +642,7 @@ def test_fastapi_rag_query_endpoint_and_sample_queries() -> None:
                 "query_id": "q-test-123",
                 "query": SAMPLE_QUERIES[0].query,
                 "corpus_release_id": SAMPLE_QUERIES[0].corpus_release_id,
-                "eligible_provision_version_ids": ["ver-1"],
+                "eligible_provision_version_ids": ["ver-sec-34-1"],
             },
         )
         assert resp.status_code == 200
@@ -745,7 +749,7 @@ def test_python_query_idempotency_multiprocess_restart_expiry_and_storage_failur
     # 1. Thread concurrency + sequential + restart after completed response
     store1 = QueryIdempotencyStore(db_path=db_path, ttl_seconds=60, max_entries=2)
     service1 = BasicRagService(settings, mock_retriever, llm_provider=_CountingLlm(), idempotency_store=store1)
-    req = BasicRagRequest(query_id="q-idemp-1", query="What is Section 1?", corpus_release_id="rel-1")
+    req = BasicRagRequest(query_id="q-idemp-1", query="What is Section 1?", corpus_release_id="rel-2026-01")
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         r1, r2 = pool.submit(service1.answer_question, req).result(), pool.submit(service1.answer_question, req).result()
