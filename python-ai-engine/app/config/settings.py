@@ -126,6 +126,12 @@ class Settings(BaseModel):
             raise ValueError(
                 f"LLM_API_KEY must be set when LLM_PROVIDER is '{self.LLM_PROVIDER}'"
             )
+        if self.ENVIRONMENT.strip().lower() in {"prod", "production"} and not (
+            self.INTERNAL_API_TOKEN and self.INTERNAL_API_TOKEN.strip()
+        ):
+            raise ValueError(
+                "INTERNAL_API_TOKEN must be set when ENVIRONMENT is production"
+            )
         return self
 
     def postgres_endpoint(self) -> tuple[str, int]:

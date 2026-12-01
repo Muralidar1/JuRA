@@ -1,0 +1,51 @@
+name: JuRA CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  java-backend:
+    name: Java Spring Boot Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run Maven tests
+        run: mvn -B -f backend/pom.xml test
+
+  python-ai-engine:
+    name: Python AI Engine Tests (Offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r python-ai-engine/requirements.txt
+      - name: Run offline pytest suite
+        working-directory: python-ai-engine
+        env:
+          ENVIRONMENT: test
+          LLM_PROVIDER: none
+        run: python -m pytest tests
+
+  repo-and-infra-checks:
+    name: Diff Whitespace & Docker Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check git whitespace & conflict markers
+        run: git diff --check
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q

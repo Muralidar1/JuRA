@@ -34,6 +34,11 @@ __pycache__/
 htmlcov/
 *.egg-info/
 .env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
 .venv
 env/
 venv/

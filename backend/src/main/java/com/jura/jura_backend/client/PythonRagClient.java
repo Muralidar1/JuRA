@@ -27,10 +27,12 @@ import java.util.UUID;
 public class PythonRagClient {
 
     private static final String CORRELATION_HEADER = "X-Correlation-ID";
+    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
 
     private final RestClient restClient;
     private final int maxRetries;
     private final long retryBackoffMs;
+    private final String internalApiToken;
 
     @Autowired
     public PythonRagClient(
@@ -38,7 +40,8 @@ public class PythonRagClient {
             @Value("${app.ai.connect-timeout-ms:5000}") int connectTimeout,
             @Value("${app.ai.read-timeout-ms:60000}") int readTimeout,
             @Value("${app.ai.max-retries:0}") int maxRetries,
-            @Value("${app.ai.retry-backoff-ms:150}") long retryBackoffMs
+            @Value("${app.ai.retry-backoff-ms:150}") long retryBackoffMs,
+            @Value("${app.internal.api-token:}") String internalApiToken
     ) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(connectTimeout));
@@ -50,6 +53,7 @@ public class PythonRagClient {
                 .build();
         this.maxRetries = Math.max(0, maxRetries);
         this.retryBackoffMs = Math.max(0L, retryBackoffMs);
+        this.internalApiToken = internalApiToken != null ? internalApiToken.trim() : "";
     }
 
     PythonRagClient(RestClient restClient) {
@@ -60,6 +64,7 @@ public class PythonRagClient {
         this.restClient = restClient;
         this.maxRetries = Math.max(0, maxRetries);
         this.retryBackoffMs = Math.max(0L, retryBackoffMs);
+        this.internalApiToken = "";
     }
 
     public boolean isHealthy() {
@@ -73,6 +78,22 @@ public class PythonRagClient {
         } catch (Exception ex) {
             log.warn("Python AI Engine health check failed: {}", ex.getMessage());
             return false;
+        }
+    }
+
+    public Map<String, Object> checkReadiness() {
+        try {
+            Map<?, ?> response = restClient.get()
+                    .uri("/ready")
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(Map.class);
+            boolean ready = response != null && Boolean.TRUE.equals(response.get("ready"));
+            Object deps = response != null ? response.get("dependencies") : null;
+            return Map.of("ready", ready, "dependencies", deps != null ? deps : Map.of());
+        } catch (Exception ex) {
+            log.warn("Python AI Engine readiness check failed: {}", ex.getMessage());
+            return Map.of("ready", false, "dependencies", Map.of());
         }
     }
 
@@ -106,9 +127,13 @@ public class PythonRagClient {
             );
 
             try {
-                RagResponseDto response = restClient.post()
+                var spec = restClient.post()
                         .uri("/rag/query")
-                        .header(CORRELATION_HEADER, effectiveCorrelationId)
+                        .header(CORRELATION_HEADER, effectiveCorrelationId);
+                if (!internalApiToken.isBlank()) {
+                    spec = spec.header(INTERNAL_TOKEN_HEADER, internalApiToken);
+                }
+                RagResponseDto response = spec
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaType.APPLICATION_JSON)
                         .body(request)
