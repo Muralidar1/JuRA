@@ -23,6 +23,12 @@ public class JwtService {
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
 
+    @Value("${app.jwt.issuer:}")
+    private String issuer;
+
+    @Value("${app.jwt.audience:}")
+    private String audience;
+
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -49,13 +55,18 @@ public class JwtService {
             UserDetails userDetails,
             long expiration
     ) {
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .claims(extraClaims)
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSignInKey())
-                .compact();
+                .expiration(new Date(System.currentTimeMillis() + expiration));
+        if (issuer != null && !issuer.isBlank()) {
+            builder.issuer(issuer.trim());
+        }
+        if (audience != null && !audience.isBlank()) {
+            builder.audience().add(audience.trim());
+        }
+        return builder.signWith(getSignInKey()).compact();
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
@@ -72,8 +83,14 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(getSignInKey())
+        var parserBuilder = Jwts.parser().verifyWith(getSignInKey());
+        if (issuer != null && !issuer.isBlank()) {
+            parserBuilder.requireIssuer(issuer.trim());
+        }
+        if (audience != null && !audience.isBlank()) {
+            parserBuilder.requireAudience(audience.trim());
+        }
+        return parserBuilder
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

@@ -1,242 +1,279 @@
 """
 app/embeddings/embedding_service.py
 
-Step 6 of the pipeline: turn Chunk TEXT into VECTORS.
-
-This is the one place in the whole project that touches the embedding
-model, on purpose -- per settings.py's own warning, ingestion (this file)
-and querying (retriever.py, later) MUST use the exact same model, or
-similarity search silently breaks (vectors from two different models
-aren't comparable, but nothing raises an error -- search just quietly
-returns nonsense). So both sides import EMBEDDING_MODEL_NAME from the one
-shared `settings` object, and both sides should call the functions here
-rather than instantiating SentenceTransformer themselves.
+Sentence-transformers embedding service for JuRA Phase 4.
+Loads the configured model once, validates input text and output vector
+dimensions, and applies identical preprocessing for ingestion and query
+embeddings.
 """
 
-from app.config.settings import settings
-from app.models.chunk import Chunk
+from __future__ import annotations
 
-# ---------------------------------------------------------------
-# Lazy singleton model loading.
-#
-# Two deliberate choices here:
-#
-#   1. LAZY (loaded on first actual use, not at import time). Loading a
-#      sentence-transformers model pulls in torch and reads model weights
-#      off disk/network -- slow, and unnecessary for any code that merely
-#      imports this module without ever embedding anything (e.g. a test
-#      that only exercises chunker.py). Importing embedding_service should
-#      be instant; calling embed_texts() is what's allowed to be slow.
-#
-#   2. SINGLETON (loaded once, reused for every call). Re-loading the model
-#      on every embed_texts() call would re-pay that same slow load cost
-#      every time -- for a batch ingestion job calling this hundreds of
-#      times, that's the difference between one load and hundreds.
-# ---------------------------------------------------------------
-_model = None
+import logging
+import threading
+from typing import Any, Callable, Optional, Sequence
+
+from pydantic import BaseModel
+
+from app.config.settings import Settings
+from app.utils.exceptions import ConfigurationError, JuraServiceError
+
+logger = logging.getLogger(__name__)
 
 
-def _get_model():
-    global _model
-    if _model is None:
-        # Imported lazily, in here, not at the top of the file, for the
-        # same reason the load itself is lazy: a caller who only wants
-        # embed_query() shouldn't be forced to have sentence-transformers
-        # importable just to import this module.
-        from sentence_transformers import SentenceTransformer
+class EmbeddingModelInfo(BaseModel):
+    """Metadata describing the active embedding model instance."""
 
-        _model = SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
-    return _model
-
-
-def _token_count(model, text: str) -> int:
-    """Exact token count via the model's REAL tokenizer -- not a char/word
-    estimate. This is what makes the splitting below correct regardless of
-    how legal jargon happens to tokenize."""
-    return len(model.tokenizer(text, truncation=False)["input_ids"])
+    model_name: str
+    revision: Optional[str] = None
+    revision_pinned: bool = False
+    reproducibility_warning: Optional[str] = None
+    dimension: int
+    normalize_embeddings: bool
+    batch_size: int
 
 
-def _split_for_model(model, text: str, max_tokens: int) -> list[str]:
-    """Split `text` into pieces that EACH fit within max_tokens, guaranteed
-    to reproduce every word of the original when concatenated -- unlike
-    split_by_size() in chunker.py (which splits by CHARACTER count for a
-    different purpose, storage chunk size), this splits by REAL TOKEN count,
-    because that's the thing that actually determines truncation here.
-
-    Greedy word-by-word packing: keep adding words to the current piece as
-    long as it still fits; the moment adding the next word would overflow,
-    close the piece off and start a new one with that word. This always
-    terminates and never drops a word, because every word is tried in the
-    current piece first and only ever deferred to the NEXT piece, never
-    discarded outright.
+def preprocess_embedding_text(text: str) -> str:
     """
-    words = text.split()
-    if not words:
-        return [text]
-
-    pieces: list[str] = []
-    current_words: list[str] = []
-
-    for word in words:
-        candidate = " ".join(current_words + [word])
-        if current_words and _token_count(model, candidate) > max_tokens:
-            pieces.append(" ".join(current_words))
-            current_words = [word]
-        else:
-            current_words.append(word)
-
-    if current_words:
-        pieces.append(" ".join(current_words))
-
-    return pieces
-
-
-def embed_texts(
-    texts: list[str],
-    batch_size: int = 32,
-    show_progress: bool = False,
-) -> list[list[float]]:
-    """Turn a list of raw strings into a list of embedding vectors, in the
-    SAME order as `texts`. This is the low-level primitive both
-    embed_chunks() (ingestion) and embed_query() (retrieval) build on, so
-    there is exactly one code path that ever calls the model's .encode().
-
-    ZERO DATA LOSS guarantee: sentence-transformers silently TRUNCATES any
-    text longer than the model's max_seq_length -- confirmed against real
-    BNSS chunks that this is a live risk, not theoretical (~1/3 of a real
-    document's chunks sat close to or over the known 256 word-piece limit
-    using a conservative word-count proxy). Rather than just warning about
-    that, any text over the limit is split into token-safe pieces (via
-    _split_for_model, using the model's REAL tokenizer, not an estimate),
-    each piece is embedded, and the resulting vectors are MEAN-POOLED
-    (averaged) into one final vector per original text. This is a standard
-    technique for embedding text longer than a model's context window --
-    every word gets tokenized and contributes to the result; nothing is
-    ever silently dropped, regardless of chunk size or which model is
-    configured in settings.
-
-    Returns [] for [] rather than calling the model at all -- an empty
-    ingestion batch is a normal, valid input, not an error.
+    Canonical preprocessing shared by both document chunk ingestion and
+    future query embedding. Rejects non-string or empty/whitespace-only inputs.
     """
-    if not texts:
-        return []
+    if not isinstance(text, str):
+        raise ValueError("Embedding input must be a string")
+    normalized = " ".join(text.split())
+    if not normalized:
+        raise ValueError("Embedding input text cannot be empty or whitespace-only")
+    return normalized
 
-    model = _get_model()
 
-    # settings.EMBEDDING_MAX_TOKENS (256, pinned deliberately -- see
-    # settings.py) is the authoritative limit, not just whatever the
-    # library happens to report at runtime. Taking the SMALLER of the two
-    # is a safety choice: if a future sentence-transformers version ever
-    # reports a different max_seq_length for this same model, we still
-    # never exceed the length this model is actually verified to perform
-    # well at.
-    reported_max = getattr(model, "max_seq_length", None)
-    max_len = min(reported_max, settings.EMBEDDING_MAX_TOKENS) if reported_max else settings.EMBEDDING_MAX_TOKENS
-    # transformers' tokenizer adds its own special tokens ([CLS]/[SEP]) on
-    # top of whatever _token_count measures per plain call, so packing
-    # pieces right up to the exact limit could still occasionally overflow
-    # by a couple of tokens once those get added back in during the real
-    # encode() call.
-    safe_max = max_len - 2
+class EmbeddingService:
+    """Reusable, thread-safe embedding service backed by sentence-transformers."""
 
-    # Two groups: texts that fit as-is (the common case -- keep these
-    # batched together in ONE encode() call for speed), and texts that need
-    # splitting (handled separately, each contributing multiple pieces that
-    # get mean-pooled back into one vector per original text).
-    normal_indices, normal_texts = [], []
-    oversized_indices, oversized_pieces_per_text = [], []
+    def __init__(
+        self,
+        settings: Settings,
+        model: Optional[Any] = None,
+        model_loader: Optional[Callable[[str, Optional[str]], Any]] = None,
+    ) -> None:
+        self._settings = settings
+        self._model: Optional[Any] = model
+        self._model_loader = model_loader
+        self._lock = threading.Lock()
+        self._model_info: Optional[EmbeddingModelInfo] = None
 
-    for i, t in enumerate(texts):
-        if _token_count(model, t) <= safe_max:
-            normal_indices.append(i)
-            normal_texts.append(t)
-        else:
-            pieces = _split_for_model(model, t, safe_max)
-            oversized_indices.append(i)
-            oversized_pieces_per_text.append(pieces)
-            print(
-                f"NOTE: text at index {i} exceeded this model's "
-                f"max_seq_length ({max_len} tokens) -- split into "
-                f"{len(pieces)} pieces and mean-pooled into one vector "
-                f"instead of being truncated. text[:80]={t[:80]!r}"
+        if self._model is not None:
+            self._model_info = self._validate_loaded_model(self._model)
+
+    @property
+    def model_info(self) -> EmbeddingModelInfo:
+        """Return metadata for the loaded model (loading it once if needed)."""
+        self.load_model()
+        assert self._model_info is not None
+        return self._model_info
+
+    def is_loaded(self) -> bool:
+        """Return whether the underlying model has already been loaded."""
+        return self._model is not None
+
+    def load_model(self) -> Any:
+        """Load and validate the configured embedding model once."""
+        if self._model is not None:
+            return self._model
+
+        with self._lock:
+            if self._model is not None:
+                return self._model
+
+            model_name = self._settings.EMBEDDING_MODEL_NAME
+            revision = self._settings.EMBEDDING_MODEL_REVISION
+            logger.info(
+                "Loading embedding model '%s' (revision=%s)",
+                model_name,
+                revision or "default",
+            )
+            try:
+                if self._model_loader is not None:
+                    loaded = self._model_loader(model_name, revision)
+                else:
+                    from sentence_transformers import SentenceTransformer
+
+                    kwargs: dict[str, Any] = {}
+                    if revision:
+                        kwargs["revision"] = revision
+                    loaded = SentenceTransformer(model_name, **kwargs)
+            except ConfigurationError:
+                raise
+            except Exception as exc:
+                logger.exception("Failed to load embedding model '%s'", model_name)
+                raise JuraServiceError(
+                    message=f"Failed to load embedding model '{model_name}': {exc}",
+                    status_code=500,
+                    error_code="EMBEDDING_MODEL_LOAD_ERROR",
+                    details={"model_name": model_name, "revision": revision},
+                ) from exc
+
+            self._model_info = self._validate_loaded_model(loaded)
+            self._model = loaded
+            return self._model
+
+    def _validate_loaded_model(self, model: Any) -> EmbeddingModelInfo:
+        """Verify the loaded model's dimension matches explicit configuration."""
+        dim_getter = getattr(model, "get_sentence_embedding_dimension", None)
+        if not callable(dim_getter):
+            raise ConfigurationError(
+                "Loaded embedding model does not expose get_sentence_embedding_dimension()",
+                details={"model_name": self._settings.EMBEDDING_MODEL_NAME},
             )
 
-    results: list[list[float] | None] = [None] * len(texts)
+        actual_dim = dim_getter()
+        if not isinstance(actual_dim, int) or actual_dim <= 0:
+            raise ConfigurationError(
+                f"Invalid embedding dimension reported by model: {actual_dim!r}",
+                details={"model_name": self._settings.EMBEDDING_MODEL_NAME},
+            )
 
-    if normal_texts:
-        normal_vectors = model.encode(
-            normal_texts, batch_size=batch_size, show_progress_bar=show_progress,
-            convert_to_numpy=True,
+        if actual_dim != self._settings.EMBEDDING_DIMENSION:
+            raise ConfigurationError(
+                f"Embedding dimension mismatch for '{self._settings.EMBEDDING_MODEL_NAME}': "
+                f"configured EMBEDDING_DIMENSION={self._settings.EMBEDDING_DIMENSION}, "
+                f"actual model dimension={actual_dim}",
+                details={
+                    "model_name": self._settings.EMBEDDING_MODEL_NAME,
+                    "configured_dimension": self._settings.EMBEDDING_DIMENSION,
+                    "actual_dimension": actual_dim,
+                },
+            )
+
+        configured_revision = self._settings.EMBEDDING_MODEL_REVISION
+        detected_revision = self._extract_model_revision(model)
+        if configured_revision and detected_revision and configured_revision != detected_revision:
+            raise ConfigurationError(
+                f"Loaded model revision '{detected_revision}' does not match configured "
+                f"EMBEDDING_MODEL_REVISION='{configured_revision}'",
+                details={
+                    "model_name": self._settings.EMBEDDING_MODEL_NAME,
+                    "configured_revision": configured_revision,
+                    "detected_revision": detected_revision,
+                },
+            )
+
+        resolved_revision = configured_revision or detected_revision
+        revision_pinned = bool(configured_revision)
+        reproducibility_warning: Optional[str] = None
+        if not revision_pinned:
+            reproducibility_warning = (
+                "EMBEDDING_MODEL_REVISION is not pinned in configuration; "
+                "upstream model updates may affect vector reproducibility."
+            )
+            logger.warning(reproducibility_warning)
+
+        return EmbeddingModelInfo(
+            model_name=self._settings.EMBEDDING_MODEL_NAME,
+            revision=resolved_revision,
+            revision_pinned=revision_pinned,
+            reproducibility_warning=reproducibility_warning,
+            dimension=actual_dim,
+            normalize_embeddings=self._settings.EMBEDDING_NORMALIZE,
+            batch_size=self._settings.EMBEDDING_BATCH_SIZE,
         )
-        _assert_dimension(normal_vectors)
-        for idx, vec in zip(normal_indices, normal_vectors):
-            results[idx] = vec.tolist()
 
-    if oversized_pieces_per_text:
-        # Flatten every piece from every oversized text into one batched
-        # call too, then group the resulting vectors back per original
-        # text using how many pieces each one contributed.
-        all_pieces = [p for pieces in oversized_pieces_per_text for p in pieces]
-        piece_vectors = model.encode(
-            all_pieces, batch_size=batch_size, show_progress_bar=show_progress,
-            convert_to_numpy=True,
-        )
-        _assert_dimension(piece_vectors)
+    @staticmethod
+    def _extract_model_revision(model: Any) -> Optional[str]:
+        card_data = getattr(model, "model_card_data", None)
+        if card_data is not None:
+            rev = getattr(card_data, "base_model_revision", None)
+            if isinstance(rev, str) and rev.strip():
+                return rev.strip()
+        return None
 
-        cursor = 0
-        for idx, pieces in zip(oversized_indices, oversized_pieces_per_text):
-            n = len(pieces)
-            this_text_vectors = piece_vectors[cursor:cursor + n]
-            cursor += n
-            # Mean pooling: element-wise average across all of this text's
-            # piece-vectors -- every piece contributed equally, so no part
-            # of the original text is weighted out of the final vector.
-            results[idx] = this_text_vectors.mean(axis=0).tolist()
+    def embed_texts(
+        self,
+        texts: Sequence[str],
+        batch_size: Optional[int] = None,
+    ) -> list[list[float]]:
+        """Preprocess and encode a sequence of texts into validated float vectors."""
+        if not isinstance(texts, (list, tuple)) and not hasattr(texts, "__iter__"):
+            raise JuraServiceError(
+                message="texts must be a sequence of strings",
+                status_code=400,
+                error_code="INVALID_EMBEDDING_INPUT",
+            )
 
-    return results
+        text_list = list(texts)
+        if not text_list:
+            raise JuraServiceError(
+                message="Cannot embed an empty list of texts",
+                status_code=400,
+                error_code="INVALID_EMBEDDING_INPUT",
+            )
 
+        effective_batch_size = batch_size or self._settings.EMBEDDING_BATCH_SIZE
+        if effective_batch_size <= 0:
+            raise JuraServiceError(
+                message="batch_size must be a positive integer",
+                status_code=400,
+                error_code="INVALID_EMBEDDING_INPUT",
+            )
 
-def _assert_dimension(vectors) -> None:
-    """Fail loudly, immediately, rather than letting a wrong-shaped vector
-    travel all the way to Qdrant and get rejected there with a far more
-    confusing error. Same 'catch it at the source' philosophy
-    chunk_document() uses for missing structure."""
-    if vectors.shape[1] != settings.EMBEDDING_DIMENSION:
-        raise ValueError(
-            f"Embedding model '{settings.EMBEDDING_MODEL_NAME}' produced "
-            f"{vectors.shape[1]}-dim vectors, but settings.EMBEDDING_DIMENSION "
-            f"is {settings.EMBEDDING_DIMENSION}. Update EMBEDDING_DIMENSION "
-            f"in .env to match the model actually in use."
-        )
+        preprocessed: list[str] = []
+        for idx, item in enumerate(text_list):
+            try:
+                preprocessed.append(preprocess_embedding_text(item))
+            except ValueError as exc:
+                raise JuraServiceError(
+                    message=f"Invalid embedding input at index {idx}: {exc}",
+                    status_code=400,
+                    error_code="INVALID_EMBEDDING_INPUT",
+                    details={"index": idx},
+                ) from exc
 
+        model = self.load_model()
+        expected_dim = self._settings.EMBEDDING_DIMENSION
+        vectors: list[list[float]] = []
 
-def embed_chunks(
-    chunks: list[Chunk],
-    batch_size: int = 32,
-    show_progress: bool = False,
-) -> list[Chunk]:
-    """Embed every chunk's .text and fill in its .vector field IN PLACE
-    (and return the same list back, for convenient chaining).
+        for start in range(0, len(preprocessed), effective_batch_size):
+            batch = preprocessed[start : start + effective_batch_size]
+            try:
+                encoded = model.encode(
+                    batch,
+                    batch_size=effective_batch_size,
+                    normalize_embeddings=self._settings.EMBEDDING_NORMALIZE,
+                    convert_to_numpy=True,
+                )
+            except Exception as exc:
+                logger.exception("Embedding encoding failed for batch starting at %d", start)
+                raise JuraServiceError(
+                    message=f"Embedding encoding failed: {exc}",
+                    status_code=500,
+                    error_code="EMBEDDING_ENCODING_ERROR",
+                ) from exc
 
-    Batches all chunk texts into ONE call to embed_texts() rather than
-    embedding chunk-by-chunk in a loop -- sentence-transformers is far
-    more efficient batched, and for a full document (hundreds of chunks)
-    that's a meaningful speed difference.
-    """
-    if not chunks:
-        return []
+            batch_vectors = encoded.tolist() if hasattr(encoded, "tolist") else list(encoded)
+            if len(batch_vectors) != len(batch):
+                raise JuraServiceError(
+                    message=(
+                        f"Embedding output count mismatch: expected {len(batch)}, "
+                        f"got {len(batch_vectors)}"
+                    ),
+                    status_code=500,
+                    error_code="EMBEDDING_OUTPUT_ERROR",
+                )
 
-    texts = [c.text for c in chunks]
-    vectors = embed_texts(texts, batch_size=batch_size, show_progress=show_progress)
+            for vec in batch_vectors:
+                float_vec = [float(v) for v in vec]
+                if len(float_vec) != expected_dim:
+                    raise JuraServiceError(
+                        message=(
+                            f"Embedding vector dimension mismatch: expected {expected_dim}, "
+                            f"got {len(float_vec)}"
+                        ),
+                        status_code=500,
+                        error_code="EMBEDDING_DIMENSION_MISMATCH",
+                    )
+                vectors.append(float_vec)
 
-    for chunk, vector in zip(chunks, vectors):
-        chunk.vector = vector
+        return vectors
 
-    return chunks
-
-
-def embed_query(text: str) -> list[float]:
-    """Embed a single user query string, at request time (retriever.py).
-    Thin wrapper over embed_texts() so callers never have to remember to
-    wrap/unwrap a one-element list themselves."""
-    return embed_texts([text])[0]
+    def embed_text(self, text: str) -> list[float]:
+        """Preprocess and encode a single text string."""
+        return self.embed_texts([text])[0]

@@ -1,92 +1,175 @@
 """
 app/ingestion/pdf_loader.py
 
-Step 2 of the pipeline: PDF -> raw text, kept PAGE BY PAGE.
-
-Why page-by-page, not one giant string:
-If we joined every page into one big blob of text right away, we'd lose
-the ability to say "this text came from page 42" later. That page number
-is what powers accurate citations (Step 12). So this file's only job is
-extraction -- it does NOT clean text, does NOT chunk, does NOT touch
-metadata. Keeping it this narrow makes it easy to test and trust on its
-own before anything else in the pipeline depends on it.
-
-Uses PyMuPDF (imported as `fitz`) -- chosen in the original plan for
-being fast and giving reliable per-page text extraction.
+PyMuPDF-based PDF text extraction preserving page provenance, extraction status,
+and warnings without silently discarding text. No OCR in Phase 3.
 """
 
+from __future__ import annotations
+
+from collections import Counter
 from pathlib import Path
+from typing import Literal, Optional
 
-import fitz  # this is PyMuPDF -- the package name and import name differ
+import fitz  # PyMuPDF
+from pydantic import BaseModel, Field
 
 
-class PageText:
+class ExtractedPage(BaseModel):
+    """Extracted text and provenance for a single PDF page."""
+
+    document_id: str
+    page_number: int = Field(..., ge=1)
+    extracted_text: str
+    extraction_status: Literal["SUCCESS", "EMPTY", "FAILED"]
+    extraction_warnings: list[str] = Field(default_factory=list)
+
+
+class PdfExtractionResult(BaseModel):
+    """Complete extraction output for a PDF document."""
+
+    document_id: str
+    file_path: str
+    total_pages: int = Field(..., ge=0)
+    status: Literal["SUCCESS", "PARTIAL", "FAILED"]
+    warnings: list[str] = Field(default_factory=list)
+    repeated_headers_footers: list[str] = Field(default_factory=list)
+    pages: list[ExtractedPage] = Field(default_factory=list)
+
+
+def detect_repeated_headers_footers(
+    page_texts: list[str], min_pages: int = 3, threshold_ratio: float = 0.6
+) -> list[str]:
     """
-    A plain, simple container for one page's extracted text.
-
-    We use a lightweight class here (not a Pydantic model like Chunk)
-    because this is a very short-lived, internal intermediate value --
-    it exists only between pdf_loader.py and text_cleaner.py/chunker.py.
-    It never gets stored in Qdrant or sent over an API, so it doesn't
-    need Pydantic's validation overhead. Chunk and Document DO get
-    validated because they're the "final", persisted shapes.
+    Identify candidate header/footer lines that repeat across most pages.
+    Returns exact stripped lines appearing as first or last non-empty lines.
     """
+    if len(page_texts) < min_pages:
+        return []
 
-    def __init__(self, page_number: int, text: str):
-        self.page_number = page_number
-        self.text = text
+    first_lines: Counter[str] = Counter()
+    last_lines: Counter[str] = Counter()
 
-    def __repr__(self):
-        # This controls what you see when you print(some_page_text) --
-        # makes debugging output readable instead of a memory address.
-        preview = self.text[:50].replace("\n", " ")
-        return f"PageText(page={self.page_number}, text='{preview}...')"
+    for text in page_texts:
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if not lines:
+            continue
+        first_lines[lines[0]] += 1
+        if len(lines) > 1:
+            last_lines[lines[-1]] += 1
+
+    min_count = max(min_pages, int(len(page_texts) * threshold_ratio))
+    repeated: list[str] = []
+    for line, count in first_lines.items():
+        if count >= min_count and len(line) <= 120:
+            repeated.append(line)
+    for line, count in last_lines.items():
+        if count >= min_count and len(line) <= 120 and line not in repeated:
+            repeated.append(line)
+    return repeated
 
 
-def load_pdf_pages(file_path: str | Path) -> list[PageText]:
+def extract_pdf_pages(file_path: str | Path, document_id: str) -> PdfExtractionResult:
     """
-    Opens a PDF and returns its text, one PageText object per page.
+    Extract text page-by-page from a PDF using PyMuPDF.
 
-    Args:
-        file_path: path to the PDF file (string or Path object).
-
-    Returns:
-        A list of PageText objects, one per page, in page order.
-
-    Raises:
-        FileNotFoundError: if the given path doesn't actually exist.
-        This is intentional -- we want ingestion to fail loudly and
-        immediately if a PDF is missing, not silently skip it.
+    Handles missing files, broken PDFs, empty pages, and per-page extraction
+    errors without silently discarding text.
     """
+    path = Path(file_path)
+    if not path.exists() or not path.is_file():
+        return PdfExtractionResult(
+            document_id=document_id,
+            file_path=str(path),
+            total_pages=0,
+            status="FAILED",
+            warnings=[f"PDF file not found: {path}"],
+            pages=[],
+        )
 
-    # Always convert to a Path object first. This lets us call
-    # .exists() below regardless of whether the caller passed a
-    # plain string or already a Path -- one consistent type internally.
-    file_path = Path(file_path)
+    try:
+        doc = fitz.open(path)
+    except Exception as exc:
+        return PdfExtractionResult(
+            document_id=document_id,
+            file_path=str(path),
+            total_pages=0,
+            status="FAILED",
+            warnings=[f"Failed to open PDF '{path.name}': {exc}"],
+            pages=[],
+        )
 
-    if not file_path.exists():
-        raise FileNotFoundError(f"PDF not found: {file_path}")
+    pages: list[ExtractedPage] = []
+    doc_warnings: list[str] = []
+    non_empty_texts: list[str] = []
+    failed_count = 0
 
-    # fitz.open() reads the PDF file from disk into memory as a
-    # navigable "document" object we can loop over.
-    pdf_document = fitz.open(file_path)
+    try:
+        total_pages = len(doc)
+        if total_pages == 0:
+            doc_warnings.append("PDF contains 0 pages")
 
-    pages: list[PageText] = []
+        for idx in range(total_pages):
+            page_num = idx + 1
+            page_warnings: list[str] = []
+            try:
+                page = doc.load_page(idx)
+                raw_text = page.get_text("text") or ""
+                if not raw_text.strip():
+                    page_warnings.append(
+                        "Empty page: no extractable text (OCR not enabled in Phase 3)"
+                    )
+                    pages.append(
+                        ExtractedPage(
+                            document_id=document_id,
+                            page_number=page_num,
+                            extracted_text=raw_text,
+                            extraction_status="EMPTY",
+                            extraction_warnings=page_warnings,
+                        )
+                    )
+                else:
+                    non_empty_texts.append(raw_text)
+                    pages.append(
+                        ExtractedPage(
+                            document_id=document_id,
+                            page_number=page_num,
+                            extracted_text=raw_text,
+                            extraction_status="SUCCESS",
+                            extraction_warnings=page_warnings,
+                        )
+                    )
+            except Exception as exc:
+                failed_count += 1
+                page_warnings.append(f"Page extraction failed: {exc}")
+                pages.append(
+                    ExtractedPage(
+                        document_id=document_id,
+                        page_number=page_num,
+                        extracted_text="",
+                        extraction_status="FAILED",
+                        extraction_warnings=page_warnings,
+                    )
+                )
+    finally:
+        doc.close()
 
-    # enumerate(pdf_document, start=1) loops through every page AND
-    # gives us a running count. start=1 means the first page is
-    # page 1, not page 0 -- matching how humans actually refer to
-    # PDF page numbers, which matters for citations later.
-    for page_number, page in enumerate(pdf_document, start=1):
-        # get_text() is PyMuPDF's method that pulls the plain text
-        # content out of a single page.
-        raw_text = page.get_text()
+    repeated = detect_repeated_headers_footers(non_empty_texts)
+    if total_pages == 0:
+        overall_status: Literal["SUCCESS", "PARTIAL", "FAILED"] = "FAILED"
+    elif failed_count == total_pages:
+        overall_status = "FAILED"
+    elif failed_count > 0 or any(p.extraction_status == "EMPTY" for p in pages):
+        overall_status = "PARTIAL"
+    else:
+        overall_status = "SUCCESS"
 
-        pages.append(PageText(page_number=page_number, text=raw_text))
-
-    # Always close the document after we're done reading it -- this
-    # releases the file handle/memory PyMuPDF was holding. Forgetting
-    # this is a common resource-leak bug when processing many files.
-    pdf_document.close()
-
-    return pages
+    return PdfExtractionResult(
+        document_id=document_id,
+        file_path=str(path),
+        total_pages=total_pages,
+        status=overall_status,
+        warnings=doc_warnings,
+        repeated_headers_footers=repeated,
+        pages=pages,
+    )

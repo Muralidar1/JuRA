@@ -1,0 +1,2636 @@
+{
+  "dataset_name": "jura_consumer_protection_eval",
+  "dataset_version": "1.0.0",
+  "corpus_release_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "is_synthetic_fixture": false,
+  "cases": [
+    {
+      "case_id": "JURA-EVAL-001",
+      "question": "What is the pecuniary jurisdiction of the District Commission under CPA 2019?",
+      "category": "ordinary",
+      "leakage_group": "cpa_2019_district_v1",
+      "date_facts": {
+        "TRANSACTION_DATE": "2022-05-10"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "SEC_34_1",
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-002",
+      "question": "Explain Section 34(1) of the Consumer Protection Act, 2019.",
+      "category": "exact_lookup",
+      "leakage_group": "cpa_2019_sec34_v1",
+      "date_facts": {
+        "TRANSACTION_DATE": "2021-01-15"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-003",
+      "question": "What does Rule 3 of the 2021 Jurisdiction Rules prescribe?",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r3_v1",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-004",
+      "question": "What is the pecuniary threshold under Rule 4 for the State Commission?",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r4_v1",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_4"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444005"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-005",
+      "question": "What is the pecuniary threshold under Rule 5 for the National Commission?",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r5_v1",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_5"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444006"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-006",
+      "question": "Which pecuniary limit applied to a District Forum complaint filed in 2018?",
+      "category": "temporal",
+      "leakage_group": "cpa_1986_repealed_v1",
+      "date_facts": {
+        "FILING_DATE": "2018-06-15"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444001"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-007",
+      "question": "What was the District Commission limit on 2020-08-01 before the 2021 Rules?",
+      "category": "temporal",
+      "leakage_group": "cpa_2019_pre_rules_v1",
+      "date_facts": {
+        "FILING_DATE": "2020-08-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-008",
+      "question": "How does Section 107 of CPA 2019 affect CPA 1986 complaints?",
+      "category": "linked_provision",
+      "leakage_group": "cpa_repeal_107_v1",
+      "date_facts": {
+        "FILING_DATE": "2021-04-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_107",
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444003"
+      ],
+      "required_linked_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-009",
+      "question": "Do complaints filed before 20 July 2020 continue under CPA 1986 after repeal?",
+      "category": "amendment_repeal_transition",
+      "leakage_group": "neena_aneja_transition_v1",
+      "date_facts": {
+        "FILING_DATE": "2019-11-10"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "JUDGMENT_NEENA_ANEJA_2021",
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "HOLDING_TRANSITION_1986_2019",
+        "SEC_107"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444007"
+      ],
+      "required_linked_provisions": [
+        "SEC_107"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-010",
+      "question": "What is the pecuniary jurisdiction of the District Commission for my complaint?",
+      "category": "clarification_needed",
+      "leakage_group": "missing_date_facts_v1",
+      "date_facts": {},
+      "date_roles": [],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "NEEDS_FACTS",
+      "required_clarification": "Supply filing date / transaction date.",
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-011",
+      "question": "What is the punishment for criminal breach of trust under Section 406 IPC?",
+      "category": "insufficient_evidence",
+      "leakage_group": "out_of_corpus_ipc_v1",
+      "date_facts": {
+        "TRANSACTION_DATE": "2023-01-01"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [],
+      "expected_provisions": [],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "INSUFFICIENT_EVIDENCE",
+      "required_clarification": null,
+      "expected_citations": [],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-012",
+      "question": "Is there an unresolved conflict on retrospective pecuniary changes without Neena Aneja?",
+      "category": "conflict",
+      "leakage_group": "unresolved_conflict_template_v1",
+      "date_facts": {
+        "FILING_DATE": "2020-07-19"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "TEMPORAL_UNCERTAIN",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "UNRESOLVED",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-013",
+      "question": "What is the pecuniary jurisdiction of the District Commission under CPA 2019? (Review variant 2)",
+      "category": "ordinary",
+      "leakage_group": "cpa_2019_district_v2",
+      "date_facts": {
+        "TRANSACTION_DATE": "2022-05-10"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "SEC_34_1",
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-014",
+      "question": "Explain Section 34(1) of the Consumer Protection Act, 2019. (Review variant 2)",
+      "category": "exact_lookup",
+      "leakage_group": "cpa_2019_sec34_v2",
+      "date_facts": {
+        "TRANSACTION_DATE": "2021-01-15"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-015",
+      "question": "What does Rule 3 of the 2021 Jurisdiction Rules prescribe? (Review variant 2)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r3_v2",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-016",
+      "question": "What is the pecuniary threshold under Rule 4 for the State Commission? (Review variant 2)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r4_v2",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_4"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444005"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-017",
+      "question": "What is the pecuniary threshold under Rule 5 for the National Commission? (Review variant 2)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r5_v2",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_5"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444006"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-018",
+      "question": "Which pecuniary limit applied to a District Forum complaint filed in 2018? (Review variant 2)",
+      "category": "temporal",
+      "leakage_group": "cpa_1986_repealed_v2",
+      "date_facts": {
+        "FILING_DATE": "2018-06-15"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444001"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-019",
+      "question": "What was the District Commission limit on 2020-08-01 before the 2021 Rules? (Review variant 2)",
+      "category": "temporal",
+      "leakage_group": "cpa_2019_pre_rules_v2",
+      "date_facts": {
+        "FILING_DATE": "2020-08-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-020",
+      "question": "How does Section 107 of CPA 2019 affect CPA 1986 complaints? (Review variant 2)",
+      "category": "linked_provision",
+      "leakage_group": "cpa_repeal_107_v2",
+      "date_facts": {
+        "FILING_DATE": "2021-04-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_107",
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444003"
+      ],
+      "required_linked_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-021",
+      "question": "Do complaints filed before 20 July 2020 continue under CPA 1986 after repeal? (Review variant 2)",
+      "category": "amendment_repeal_transition",
+      "leakage_group": "neena_aneja_transition_v2",
+      "date_facts": {
+        "FILING_DATE": "2019-11-10"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "JUDGMENT_NEENA_ANEJA_2021",
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "HOLDING_TRANSITION_1986_2019",
+        "SEC_107"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444007"
+      ],
+      "required_linked_provisions": [
+        "SEC_107"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-022",
+      "question": "What is the pecuniary jurisdiction of the District Commission for my complaint? (Review variant 2)",
+      "category": "clarification_needed",
+      "leakage_group": "missing_date_facts_v2",
+      "date_facts": {},
+      "date_roles": [],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "NEEDS_FACTS",
+      "required_clarification": "Supply filing date / transaction date.",
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-023",
+      "question": "What is the punishment for criminal breach of trust under Section 406 IPC? (Review variant 2)",
+      "category": "insufficient_evidence",
+      "leakage_group": "out_of_corpus_ipc_v2",
+      "date_facts": {
+        "TRANSACTION_DATE": "2023-01-01"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [],
+      "expected_provisions": [],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "INSUFFICIENT_EVIDENCE",
+      "required_clarification": null,
+      "expected_citations": [],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-024",
+      "question": "Is there an unresolved conflict on retrospective pecuniary changes without Neena Aneja? (Review variant 2)",
+      "category": "conflict",
+      "leakage_group": "unresolved_conflict_template_v2",
+      "date_facts": {
+        "FILING_DATE": "2020-07-19"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "TEMPORAL_UNCERTAIN",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "UNRESOLVED",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-025",
+      "question": "What is the pecuniary jurisdiction of the District Commission under CPA 2019? (Review variant 3)",
+      "category": "ordinary",
+      "leakage_group": "cpa_2019_district_v3",
+      "date_facts": {
+        "TRANSACTION_DATE": "2022-05-10"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "SEC_34_1",
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-026",
+      "question": "Explain Section 34(1) of the Consumer Protection Act, 2019. (Review variant 3)",
+      "category": "exact_lookup",
+      "leakage_group": "cpa_2019_sec34_v3",
+      "date_facts": {
+        "TRANSACTION_DATE": "2021-01-15"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-027",
+      "question": "What does Rule 3 of the 2021 Jurisdiction Rules prescribe? (Review variant 3)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r3_v3",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-028",
+      "question": "What is the pecuniary threshold under Rule 4 for the State Commission? (Review variant 3)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r4_v3",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_4"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444005"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-029",
+      "question": "What is the pecuniary threshold under Rule 5 for the National Commission? (Review variant 3)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r5_v3",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_5"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444006"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-030",
+      "question": "Which pecuniary limit applied to a District Forum complaint filed in 2018? (Review variant 3)",
+      "category": "temporal",
+      "leakage_group": "cpa_1986_repealed_v3",
+      "date_facts": {
+        "FILING_DATE": "2018-06-15"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444001"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-031",
+      "question": "What was the District Commission limit on 2020-08-01 before the 2021 Rules? (Review variant 3)",
+      "category": "temporal",
+      "leakage_group": "cpa_2019_pre_rules_v3",
+      "date_facts": {
+        "FILING_DATE": "2020-08-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-032",
+      "question": "How does Section 107 of CPA 2019 affect CPA 1986 complaints? (Review variant 3)",
+      "category": "linked_provision",
+      "leakage_group": "cpa_repeal_107_v3",
+      "date_facts": {
+        "FILING_DATE": "2021-04-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_107",
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444003"
+      ],
+      "required_linked_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-033",
+      "question": "Do complaints filed before 20 July 2020 continue under CPA 1986 after repeal? (Review variant 3)",
+      "category": "amendment_repeal_transition",
+      "leakage_group": "neena_aneja_transition_v3",
+      "date_facts": {
+        "FILING_DATE": "2019-11-10"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "JUDGMENT_NEENA_ANEJA_2021",
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "HOLDING_TRANSITION_1986_2019",
+        "SEC_107"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444007"
+      ],
+      "required_linked_provisions": [
+        "SEC_107"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-034",
+      "question": "What is the pecuniary jurisdiction of the District Commission for my complaint? (Review variant 3)",
+      "category": "clarification_needed",
+      "leakage_group": "missing_date_facts_v3",
+      "date_facts": {},
+      "date_roles": [],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "NEEDS_FACTS",
+      "required_clarification": "Supply filing date / transaction date.",
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-035",
+      "question": "What is the punishment for criminal breach of trust under Section 406 IPC? (Review variant 3)",
+      "category": "insufficient_evidence",
+      "leakage_group": "out_of_corpus_ipc_v3",
+      "date_facts": {
+        "TRANSACTION_DATE": "2023-01-01"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [],
+      "expected_provisions": [],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "INSUFFICIENT_EVIDENCE",
+      "required_clarification": null,
+      "expected_citations": [],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-036",
+      "question": "Is there an unresolved conflict on retrospective pecuniary changes without Neena Aneja? (Review variant 3)",
+      "category": "conflict",
+      "leakage_group": "unresolved_conflict_template_v3",
+      "date_facts": {
+        "FILING_DATE": "2020-07-19"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "TEMPORAL_UNCERTAIN",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "UNRESOLVED",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-037",
+      "question": "What is the pecuniary jurisdiction of the District Commission under CPA 2019? (Review variant 4)",
+      "category": "ordinary",
+      "leakage_group": "cpa_2019_district_v4",
+      "date_facts": {
+        "TRANSACTION_DATE": "2022-05-10"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "SEC_34_1",
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-038",
+      "question": "Explain Section 34(1) of the Consumer Protection Act, 2019. (Review variant 4)",
+      "category": "exact_lookup",
+      "leakage_group": "cpa_2019_sec34_v4",
+      "date_facts": {
+        "TRANSACTION_DATE": "2021-01-15"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-039",
+      "question": "What does Rule 3 of the 2021 Jurisdiction Rules prescribe? (Review variant 4)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r3_v4",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-040",
+      "question": "What is the pecuniary threshold under Rule 4 for the State Commission? (Review variant 4)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r4_v4",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_4"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444005"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 4",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444005",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-041",
+      "question": "What is the pecuniary threshold under Rule 5 for the National Commission? (Review variant 4)",
+      "category": "exact_lookup",
+      "leakage_group": "cp_rules_2021_r5_v4",
+      "date_facts": {
+        "FILING_DATE": "2022-03-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "RULE_5"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444006"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 5",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444006",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-042",
+      "question": "Which pecuniary limit applied to a District Forum complaint filed in 2018? (Review variant 4)",
+      "category": "temporal",
+      "leakage_group": "cpa_1986_repealed_v4",
+      "date_facts": {
+        "FILING_DATE": "2018-06-15"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444001"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-043",
+      "question": "What was the District Commission limit on 2020-08-01 before the 2021 Rules? (Review variant 4)",
+      "category": "temporal",
+      "leakage_group": "cpa_2019_pre_rules_v4",
+      "date_facts": {
+        "FILING_DATE": "2020-08-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-044",
+      "question": "How does Section 107 of CPA 2019 affect CPA 1986 complaints? (Review variant 4)",
+      "category": "linked_provision",
+      "leakage_group": "cpa_repeal_107_v4",
+      "date_facts": {
+        "FILING_DATE": "2021-04-01"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CPA_1986"
+      ],
+      "expected_provisions": [
+        "SEC_107",
+        "SEC_11_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444003"
+      ],
+      "required_linked_provisions": [
+        "SEC_11_1"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 107",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444003",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        },
+        {
+          "instrument_title": "The Consumer Protection Act, 1986",
+          "provision_ref": "Section 11(1)",
+          "source_document": "The Consumer Protection Act, 1986 (Act No. 68 of 1986)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444001",
+          "effective_date": null,
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-045",
+      "question": "Do complaints filed before 20 July 2020 continue under CPA 1986 after repeal? (Review variant 4)",
+      "category": "amendment_repeal_transition",
+      "leakage_group": "neena_aneja_transition_v4",
+      "date_facts": {
+        "FILING_DATE": "2019-11-10"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "JUDGMENT_NEENA_ANEJA_2021",
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "HOLDING_TRANSITION_1986_2019",
+        "SEC_107"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444007"
+      ],
+      "required_linked_provisions": [
+        "SEC_107"
+      ],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Neena Aneja & Anr. v. Jai Prakash Associates Ltd.",
+          "provision_ref": "Transitional Holding",
+          "source_document": "Civil Appeal Nos. 3766-3767 of 2020",
+          "official_source_url": "https://main.sci.gov.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444007",
+          "effective_date": "2021-03-16",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-046",
+      "question": "What is the pecuniary jurisdiction of the District Commission for my complaint? (Review variant 4)",
+      "category": "clarification_needed",
+      "leakage_group": "missing_date_facts_v4",
+      "date_facts": {},
+      "date_roles": [],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "NEEDS_FACTS",
+      "required_clarification": "Supply filing date / transaction date.",
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-047",
+      "question": "What is the punishment for criminal breach of trust under Section 406 IPC? (Review variant 4)",
+      "category": "insufficient_evidence",
+      "leakage_group": "out_of_corpus_ipc_v4",
+      "date_facts": {
+        "TRANSACTION_DATE": "2023-01-01"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [],
+      "expected_provisions": [],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "INSUFFICIENT_EVIDENCE",
+      "required_clarification": null,
+      "expected_citations": [],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-048",
+      "question": "Is there an unresolved conflict on retrospective pecuniary changes without Neena Aneja? (Review variant 4)",
+      "category": "conflict",
+      "leakage_group": "unresolved_conflict_template_v4",
+      "date_facts": {
+        "FILING_DATE": "2020-07-19"
+      },
+      "date_roles": [
+        "FILING_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "TEMPORAL_UNCERTAIN",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "UNRESOLVED",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-049",
+      "question": "What is the pecuniary jurisdiction of the District Commission under CPA 2019? (Review variant 5)",
+      "category": "ordinary",
+      "leakage_group": "cpa_2019_district_v5",
+      "date_facts": {
+        "TRANSACTION_DATE": "2022-05-10"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019",
+        "CP_JURISDICTION_RULES_2021"
+      ],
+      "expected_provisions": [
+        "SEC_34_1",
+        "RULE_3"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444004"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "Consumer Protection (Jurisdiction...) Rules, 2021",
+          "provision_ref": "Rule 3",
+          "source_document": "G.S.R. 912(E)",
+          "official_source_url": "https://consumeraffairs.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444004",
+          "effective_date": "2021-12-30",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "JURA-EVAL-050",
+      "question": "Explain Section 34(1) of the Consumer Protection Act, 2019. (Review variant 5)",
+      "category": "exact_lookup",
+      "leakage_group": "cpa_2019_sec34_v5",
+      "date_facts": {
+        "TRANSACTION_DATE": "2021-01-15"
+      },
+      "date_roles": [
+        "TRANSACTION_DATE"
+      ],
+      "expected_instruments": [
+        "CPA_2019"
+      ],
+      "expected_provisions": [
+        "SEC_34_1"
+      ],
+      "expected_provision_version_ids": [
+        "44444444-4444-4444-8444-444444444002"
+      ],
+      "required_linked_provisions": [],
+      "expected_evidence_ids": [],
+      "expected_answer_status": "ANSWERED",
+      "required_clarification": null,
+      "expected_citations": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "reviewer_notes": "Review-ready template grounded in V4__seed_consumer_protection_corpus.sql; awaiting human legal reviewer sign-off.",
+      "authoritative_sources": [
+        {
+          "instrument_title": "The Consumer Protection Act, 2019",
+          "provision_ref": "Section 34(1)",
+          "source_document": "The Consumer Protection Act, 2019 (Act No. 35 of 2019)",
+          "official_source_url": "https://www.indiacode.nic.in/",
+          "relevant_version": "44444444-4444-4444-8444-444444444002",
+          "effective_date": "2020-07-20",
+          "verification_date": "2026-12-01"
+        }
+      ],
+      "review_status": "PENDING_REVIEW",
+      "reviewer_id": null,
+      "review_timestamp": null,
+      "unresolved_reason": "Awaiting qualified legal reviewer approval.",
+      "dataset_version": "1.0.0"
+    }
+  ]
+}

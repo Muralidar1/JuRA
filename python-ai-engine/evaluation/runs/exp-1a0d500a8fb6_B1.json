@@ -1,0 +1,208 @@
+{
+  "experiment_id": "exp-1a0d500a8fb6",
+  "timestamp_utc": "2026-12-01T04:16:58.416068+00:00",
+  "git_commit_hash": "efb4f05f9cc562b2579457194da5200a4817cd8c",
+  "working_tree_status": "dirty",
+  "baseline_id": "B1",
+  "baseline_status": "NOT_RUN",
+  "implemented": true,
+  "executed": false,
+  "scored": false,
+  "approved_case_count": 0,
+  "executed_case_count": 0,
+  "excluded_case_count": 25,
+  "dataset_name": "jura_consumer_protection_eval",
+  "dataset_version": "1.0.0",
+  "dataset_split": "development",
+  "is_synthetic_fixture": false,
+  "corpus_release_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_revision": null,
+  "retrieval_config": {
+    "semantic_top_k": null,
+    "fulltext_top_k": 10,
+    "rrf_k": 60,
+    "max_relation_expansions": 0,
+    "final_evidence_limit": null,
+    "k": 5,
+    "retrieval_mode": "semantic_only",
+    "relation_expansion_enabled": false
+  },
+  "temporal_filtering_enabled": false,
+  "validation_enabled": false,
+  "llm_provider": null,
+  "llm_model": null,
+  "environment": {
+    "python_version": "3.14.3",
+    "os": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64"
+  },
+  "metrics": {
+    "k": 5,
+    "scored_case_count": 0,
+    "recall_at_k": null,
+    "precision_at_k": null,
+    "mrr": null,
+    "temporal_accuracy": null,
+    "temporal_cases_evaluated": 0,
+    "temporal_correctly_included": 0,
+    "temporal_incorrectly_included": 0,
+    "temporal_incorrectly_excluded": 0,
+    "temporal_unresolved_excluded": 0,
+    "claim_citation_support": null,
+    "claim_support_denominator": 0,
+    "invalid_citation_rate": null,
+    "total_citations_evaluated": 0,
+    "invalid_citations_count": 0,
+    "evidence_coverage": null,
+    "unsafe_answer_rate": null,
+    "unsafe_answer_denominator": 0,
+    "unnecessary_abstention_rate": null,
+    "unnecessary_abstention_denominator": 0,
+    "retrieval_latency_p50_ms": null,
+    "retrieval_latency_p95_ms": null,
+    "retrieval_latency_mean_ms": null,
+    "e2e_latency_p50_ms": null,
+    "e2e_latency_p95_ms": null,
+    "e2e_latency_mean_ms": null,
+    "error_rate": null,
+    "timeout_rate": null,
+    "status_notes": [
+      "Precision@K uses fixed denominator K=5 (unfilled slots count as 0 relevant items).",
+      "MRR assigns 0.0 reciprocal rank to eligible queries with no relevant evidence in retrieved results.",
+      "NOT_MEASURED: 0 approved scored cases available.",
+      "NOT_RUN: 0 APPROVED cases in selected split; pipeline was not executed and metrics are marked NOT_MEASURED."
+    ]
+  },
+  "error_analysis": null,
+  "excluded_cases": [
+    {
+      "case_id": "JURA-EVAL-002",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-003",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-008",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-009",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-011",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-013",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-015",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-018",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-019",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-020",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-021",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-022",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-023",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-024",
+      "review_status": "UNRESOLVED",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-026",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-031",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-032",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-033",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-034",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-036",
+      "review_status": "UNRESOLVED",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-038",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-039",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-040",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-043",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    },
+    {
+      "case_id": "JURA-EVAL-044",
+      "review_status": "PENDING_REVIEW",
+      "reason": "Awaiting qualified legal reviewer approval."
+    }
+  ],
+  "known_limitations": [
+    "NOT_RUN: 0 APPROVED cases in selected split; pipeline was not executed and metrics are marked NOT_MEASURED."
+  ]
+}

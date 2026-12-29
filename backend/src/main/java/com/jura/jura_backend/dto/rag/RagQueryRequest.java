@@ -1,27 +1,42 @@
 package com.jura.jura_backend.dto.rag;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class RagQueryRequest {
+
+    @JsonProperty("query_id")
+    private UUID queryId;
 
     @JsonProperty("query")
     private String query;
 
-    @JsonProperty("limit")
+    @JsonProperty("corpus_release_id")
+    private UUID corpusReleaseId;
+
+    @JsonProperty("eligible_provision_version_ids")
+    private List<UUID> eligibleProvisionVersionIds;
+
+    @JsonProperty("top_k")
     @Builder.Default
-    private Integer limit = 5;
+    private Integer topK = 5;
 
-    @JsonProperty("document_type")
-    private String documentType;
+    @JsonProperty("min_score")
+    private Double minScore;
 
-    @JsonProperty("legal_status")
-    private String legalStatus;
+    @JsonProperty("filters")
+    private Map<String, Object> filters;
 }
