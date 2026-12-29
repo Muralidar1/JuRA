@@ -7,6 +7,7 @@ import com.jura.jura_backend.dto.chat.ChatMessageResponse;
 import com.jura.jura_backend.dto.chat.ChatResponse;
 import com.jura.jura_backend.dto.chat.ChatSessionResponse;
 import com.jura.jura_backend.dto.chat.SendMessageRequest;
+import com.jura.jura_backend.dto.rag.ChatTurnDto;
 import com.jura.jura_backend.dto.rag.CitationResponse;
 import com.jura.jura_backend.dto.rag.RagClaimDto;
 import com.jura.jura_backend.dto.rag.RagEvidenceDto;
