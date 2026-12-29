@@ -1,7 +1,5 @@
 package com.jura.jura_backend.client;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jura.jura_backend.dto.rag.RagQueryRequest;
 import com.jura.jura_backend.dto.rag.RagResponseDto;
 import com.jura.jura_backend.exception.InvalidRequestException;
